@@ -64,6 +64,9 @@ pub(super) const ISLAND_MARGIN: i8 = 12;
 pub(super) const CARD_MARGIN: i8 = 14;
 /// Inner margin of small tiles (photo thumbnails, hints inside panels).
 pub(super) const TILE_MARGIN: i8 = 8;
+/// Picture in a row of the photo list and the space around it.
+pub(super) const PHOTO_ROW_THUMB: Vec2 = Vec2::new(56.0, 42.0);
+pub(super) const PHOTO_ROW_PAD: f32 = 5.0;
 /// Width of a photo tile in the overview of step 1 (thumbnail width; the grid makes as many columns as fit).
 pub(super) const PHOTO_TILE_W: f32 = 200.0;
 // ---- Colours --------------------------------------------------------------------------------------

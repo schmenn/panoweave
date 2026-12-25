@@ -1,4 +1,4 @@
-//! The right-click menu of a single photo. Which entries exist and what they do is decided by
+//! The menu of a single photo (three-dot button or right click). Which entries exist and what they do is decided by
 //! plain functions (`menu_items`, `apply_photo_action`), so it can be tested without a window.
 
 use super::*;
@@ -45,9 +45,9 @@ pub(super) fn menu_items(s: &MenuState) -> Vec<MenuItem> {
     }
     v.push(item(
         PhotoAction::ToggleEnabled,
-        if s.enabled { "Disable photo" } else { "Enable photo" },
+        if s.enabled { "Leave out of the panorama" } else { "Use in the panorama" },
         !s.busy,
-        if s.busy { wait } else { "Leaves the photo out of (or takes it back into) the panorama." },
+        if s.busy { wait } else { "The photo stays in the list and can be taken back at any time." },
         false,
     ));
     let two = s.photo_count >= 2;
@@ -164,24 +164,35 @@ impl PanoApp {
     /// Attaches the right-click menu of photo `i` to `resp`; returns the chosen entry (apply it
     /// after the drawing loop, the caller usually holds a borrow of the photos).
     pub(super) fn photo_menu(&self, resp: &egui::Response, i: usize) -> Option<(usize, PhotoAction)> {
+        let mut chosen = None;
+        resp.context_menu(|ui| chosen = self.photo_menu_entries(ui, i));
+        chosen
+    }
+
+    /// The same menu behind a button (click instead of right click).
+    pub(super) fn photo_menu_button(&self, button: &egui::Response, i: usize) -> Option<(usize, PhotoAction)> {
+        let mut chosen = None;
+        egui::Popup::menu(button).show(|ui| chosen = self.photo_menu_entries(ui, i));
+        chosen
+    }
+
+    fn photo_menu_entries(&self, ui: &mut egui::Ui, i: usize) -> Option<(usize, PhotoAction)> {
         let items = menu_items(&self.menu_state(i));
         let title = format!("{}. {}", i + 1, self.photos[i].name);
         let mut chosen = None;
-        resp.context_menu(|ui| {
-            ui.label(RichText::new(title).strong());
-            ui.separator();
-            for m in &items {
-                if m.action == PhotoAction::Remove {
-                    ui.separator();
-                }
-                let text = if m.danger { RichText::new(m.label).color(BAD) } else { RichText::new(m.label) };
-                let r = ui.add_enabled(m.usable, egui::Button::new(text)).on_hover_text(m.hint).on_disabled_hover_text(m.hint);
-                if r.clicked() {
-                    chosen = Some((i, m.action));
-                    ui.close();
-                }
+        ui.label(RichText::new(title).strong());
+        ui.separator();
+        for m in &items {
+            if m.action == PhotoAction::Remove {
+                ui.separator();
             }
-        });
+            let text = if m.danger { RichText::new(m.label).color(BAD) } else { RichText::new(m.label) };
+            let r = ui.add_enabled(m.usable, egui::Button::new(text)).on_hover_text(m.hint).on_disabled_hover_text(m.hint);
+            if r.clicked() {
+                chosen = Some((i, m.action));
+                ui.close();
+            }
+        }
         chosen
     }
 }

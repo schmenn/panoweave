@@ -37,10 +37,10 @@ fn enable_and_disable_switch_and_mark_for_realignment() {
     let mut app = app_with_photos(3);
     app.needs_align = false;
     app.preview_dirty = false;
-    assert_eq!(find(&menu_items(&app.menu_state(1)), PhotoAction::ToggleEnabled).unwrap().label, "Disable photo");
+    assert_eq!(find(&menu_items(&app.menu_state(1)), PhotoAction::ToggleEnabled).unwrap().label, "Leave out of the panorama");
     app.apply_photo_action(1, PhotoAction::ToggleEnabled);
     assert!(!app.photos[1].enabled && app.needs_align && app.preview_dirty);
-    assert_eq!(find(&menu_items(&app.menu_state(1)), PhotoAction::ToggleEnabled).unwrap().label, "Enable photo");
+    assert_eq!(find(&menu_items(&app.menu_state(1)), PhotoAction::ToggleEnabled).unwrap().label, "Use in the panorama");
     app.apply_photo_action(1, PhotoAction::ToggleEnabled);
     assert!(app.photos[1].enabled);
 }

@@ -32,7 +32,7 @@ impl PanoApp {
         // the original refuses to optimise without 2 active images or without control points
         if active.len() < 2 {
             self.auto_chain = false;
-            self.set_status("The project does not contain enough active photos. Tick “use” for at least 2 photos. Alignment canceled.", BAD);
+            self.set_status("The project does not contain enough active photos. At least 2 photos must be in use (menu of the photo in the list). Alignment canceled.", BAD);
             return;
         }
         if !self.cps.iter().any(|c| active.contains(&c.a) && active.contains(&c.b)) {
@@ -120,7 +120,7 @@ impl PanoApp {
         }
         let active = self.active_indices();
         if active.len() < 2 {
-            self.set_status("The project does not contain enough active photos. Tick “use” for at least 2 photos. Optimization canceled.", BAD);
+            self.set_status("The project does not contain enough active photos. At least 2 photos must be in use (menu of the photo in the list). Optimization canceled.", BAD);
             return;
         }
         let lens_of: Vec<usize> = self.photos.iter().map(|p| p.lens).collect();
@@ -294,7 +294,7 @@ impl PanoApp {
                 if self.matched && !lonely.is_empty() {
                     ui.label(
                         RichText::new(format!(
-                            "{IC_WARN}  Photo{} {} {} not connected to the rest. Add points by hand in step 2, or untick “use” in the photo list.",
+                            "{IC_WARN}  Photo{} {} {} not connected to the rest. Add points by hand in step 2, or leave the photo out (menu of the photo in the list).",
                             if lonely.len() > 1 { "s" } else { "" },
                             lonely.join(", "),
                             if lonely.len() > 1 { "are" } else { "is" }

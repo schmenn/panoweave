@@ -30,8 +30,22 @@ struct Screen {
 
 impl Screen {
     fn frame(&mut self, app: &mut PanoApp) -> Texts {
+        self.frame_with(app, vec![])
+    }
+
+    /// Presses and releases a mouse button at `pos` and returns the texts a few frames later.
+    fn click(&mut self, app: &mut PanoApp, pos: Pos2, button: egui::PointerButton) -> Texts {
+        let ev = |pressed| egui::Event::PointerButton { pos, button, pressed, modifiers: egui::Modifiers::NONE };
+        self.frame_with(app, vec![egui::Event::PointerMoved(pos)]);
+        self.frame_with(app, vec![ev(true)]);
+        self.frame_with(app, vec![ev(false)]);
+        self.frame(app);
+        self.frame(app)
+    }
+
+    fn frame_with(&mut self, app: &mut PanoApp, events: Vec<egui::Event>) -> Texts {
         self.time += 1.0 / 240.0;
-        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, self.size)), time: Some(self.time), ..Default::default() };
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, self.size)), time: Some(self.time), events, ..Default::default() };
         let mut frame = eframe::Frame::_new_kittest();
         let mut out = Texts::new();
         let mut drawn = self.ctx.run_ui(input, |ui| eframe::App::ui(app, ui, &mut frame));
@@ -154,4 +168,36 @@ fn the_top_row_never_overlaps() {
         }
     }
     assert!(bad.is_empty(), "{} overlaps:\n{}", bad.len(), bad[..bad.len().min(20)].join("\n"));
+}
+
+/// The photo menu opens with the three-dot button and with a right click anywhere on the row, also beside the text.
+#[test]
+fn the_photo_menu_opens_from_the_button_and_the_whole_row() {
+    let start = || {
+        let app = app_with_photos(3);
+        let ctx = egui::Context::default();
+        setup_style(&ctx);
+        (app, Screen { ctx, size: Vec2::new(1400.0, 900.0), time: 0.0 })
+    };
+    let (mut app, mut s) = start();
+    app.step = Step::Align; // step 1 has three-dot buttons of its own
+    s.frame(&mut app);
+    let texts = s.frame(&mut app);
+    let place = |t: &str| texts.iter().filter(|x| x.0 == t).map(|x| Pos2::new(x.1 as f32 / 10.0 + 4.0, x.2 as f32 / 10.0 + 6.0)).collect::<Vec<_>>();
+    let dots = place(IC_MORE);
+    assert_eq!(dots.len(), 3, "one button per photo");
+    assert!(dots.windows(2).all(|d| d[1].y - d[0].y >= PHOTO_ROW_THUMB.y + 2.0 * PHOTO_ROW_PAD), "the rows overlap: {dots:?}");
+    let open = |t: &Texts| t.iter().any(|x| x.0 == "Remove photo") && t.iter().any(|x| x.0 == "2. p1.png");
+    assert!(!open(&texts));
+    assert!(open(&s.click(&mut app, dots[1], egui::PointerButton::Primary)), "three-dot button");
+    // choosing an entry works on that photo
+    let t = s.frame(&mut app);
+    let e = t.iter().find(|x| x.0 == "Leave out of the panorama").expect("entry");
+    s.click(&mut app, Pos2::new(e.1 as f32 / 10.0 + 4.0, e.2 as f32 / 10.0 + 6.0), egui::PointerButton::Primary);
+    assert_eq!(app.photos.iter().map(|p| p.enabled).collect::<Vec<_>>(), [true, false, true]);
+    // right click on the empty end of the row, left of the button
+    let (mut app2, mut s2) = start();
+    app2.step = Step::Align;
+    s2.frame(&mut app2);
+    assert!(open(&s2.click(&mut app2, dots[1] - Vec2::new(30.0, 0.0), egui::PointerButton::Secondary)), "right click");
 }

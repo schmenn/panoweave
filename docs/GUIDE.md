@@ -57,10 +57,8 @@ The step bar at the top shows where you are. A green tick means the step is done
 ### Step 1: Photos
 
 - **Add / Add more** loads photos. JPEG, PNG, TIFF and camera RAW files are read; the EXIF rotation is respected.
-- **The photo list (left)** shows every photo with its size and, once points are found, its number of points. "no overlap found" in red means this photo has no points to the main group of photos.
-- **use** takes a photo out of the panorama without removing it. It is locked while a job runs.
-- The **bin** removes the photo from the project.
-- **Right-click a photo** for more: photo info, show in folder, use as left/right photo in the point editor, edit or clear masks, disable, remove.
+- **The photo list (left)** shows every photo and, once points are found, its number of points with a green dot (before that, its size). "no overlap found" in red means this photo has no points to the main group of photos. Hold the mouse over a photo for its size, focal length and file.
+- **The three dots** at the right end of a photo (or a right click anywhere on it) open its menu: leave the photo out of the panorama without removing it, or take it back (locked while a job runs), remove it from the project, use it as left/right photo in the point editor, edit or clear masks, photo info, show in folder.
 - **Lens.** Photos with the same focal length and size share one lens. The field of view is read from the photo information (EXIF) when it is there ("fixed / from photo info"); **measure instead** lets the alignment measure it. Without EXIF data the alignment measures it anyway.
 - **Find points only** runs step 2 without aligning.
 
@@ -240,7 +238,7 @@ The **Exposure blend** mode (top of the window) merges photos of the same view t
 ## 8. Pitfalls and how to solve them
 
 **"Warning: N unconnected image groups found"**
-Some photos have no points to the others. Common reasons: too little overlap, very different zoom, a featureless overlap (sky, water, a white wall). Open the **Connections** window, use **Join photos …** or the patch click mode to place a few points between the groups by hand, then align again. A photo that does not belong to the panorama can be unticked ("use").
+Some photos have no points to the others. Common reasons: too little overlap, very different zoom, a featureless overlap (sky, water, a white wall). Open the **Connections** window, use **Join photos …** or the patch click mode to place a few points between the groups by hand, then align again. A photo that does not belong to the panorama can be left out (three dots of the photo in the list).
 
 **Points on clouds, water or moving people**
 They pull the photos apart, because those things moved between shots. Keep "Ignore sky & clouds" on, use **Find points on sky or cloud** to remove old ones, and delete points on people or waves by hand (select them with the lasso or brush and press Delete). Trees and bushes move too: they get a smaller weight automatically ("Count points and patches on foliage less"), and **Foliage → Remove** in the point editor deletes their points if you want them gone.
@@ -311,7 +309,7 @@ Shortcuts do nothing while a text or number field has the keyboard focus (there 
 | Ctrl+Z | Undo the last change of the points (also from the point list, the patch window and the other windows) |
 | Ctrl+Y or Ctrl+Shift+Z | Redo |
 | F3 | Open or close the list of all points |
-| Right-click a photo (photo list) | Photo menu |
+| Right-click a photo, or its three dots (photo list) | Photo menu |
 
 **Point editor (step 2)**
 
