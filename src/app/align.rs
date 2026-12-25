@@ -236,11 +236,11 @@ impl PanoApp {
     // ----- step 3 -----
     pub(super) fn ui_align(&mut self, ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
-            if primary_button(ui, "📐  Align photos", !self.busy() && !self.cps.is_empty()).clicked() {
+            if primary_button(ui, format!("{IC_ALIGN}  Align photos"), !self.busy() && !self.cps.is_empty()).clicked() {
                 self.run_align(false);
             }
             if ui
-                .selectable_label(self.patch_win.open, "🔬  Patch comparison")
+                .selectable_label(self.patch_win.open, format!("{IC_COMPARE}  Patch comparison"))
                 .on_hover_text("Opens a separate window that shows every patch comparison of the fine alignment – live while it runs and afterwards as a list.")
                 .clicked()
             {
@@ -248,12 +248,12 @@ impl PanoApp {
             }
             // the mask editor is also in the export step (Blending); here it is easier to find
             let masks = ui
-                .add_enabled(!self.photos.is_empty(), egui::Button::selectable(self.mk.open, "🖌  Masks"))
+                .add_enabled(!self.photos.is_empty(), egui::Button::selectable(self.mk.open, format!("{IC_BRUSH}  Masks")))
                 .on_hover_text("Opens the mask editor: paint where a photo must (green) or must not (red) be used, for example to keep a pole or a person whole. Masks steer the seams of “Smooth seams”.");
             if masks.clicked() {
                 self.mk.open = !self.mk.open;
             }
-            if ui.add_enabled(self.aligned && !self.busy(), egui::Button::new("⟲  Level the horizon")).clicked() {
+            if ui.add_enabled(self.aligned && !self.busy(), egui::Button::new(format!("{IC_LEVEL}  Level the horizon"))).clicked() {
                 let mut rots: Vec<M3> = self.photos.iter().map(|p| p.rot).collect();
                 let used: Vec<bool> = self.photos.iter().map(|p| p.enabled).collect();
                 crate::align::straighten(&mut rots, &used);
@@ -294,7 +294,7 @@ impl PanoApp {
                 if self.matched && !lonely.is_empty() {
                     ui.label(
                         RichText::new(format!(
-                            "⚠ Photo{} {} {} not connected to the rest. Add points by hand in step 2, or untick “use” in the photo list.",
+                            "{IC_WARN}  Photo{} {} {} not connected to the rest. Add points by hand in step 2, or untick “use” in the photo list.",
                             if lonely.len() > 1 { "s" } else { "" },
                             lonely.join(", "),
                             if lonely.len() > 1 { "are" } else { "is" }
@@ -313,7 +313,7 @@ impl PanoApp {
                 ui.horizontal(|ui| {
                     ui.label("Weight of protected points");
                     ui.add(egui::DragValue::new(&mut self.align_settings.locked_weight).range(1.0..=100.0).speed(0.1).prefix("× "))
-                        .on_hover_text("How much more a protected point (🔒) counts than an automatic point or area when the photos are placed. 1 = like any other point; protected points are also never treated as outliers.");
+                        .on_hover_text(format!("How much more a protected point ({IC_LOCKED}) counts than an automatic point or area when the photos are placed. 1 = like any other point; protected points are also never treated as outliers."));
                 });
             });
             ui.add_space(6.0);
@@ -322,7 +322,7 @@ impl PanoApp {
             card(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("Pair check (overlapping photos without points)").strong());
-                    if ui.button("🕸 Connections").clicked() {
+                    if ui.button(format!("{IC_CONNECT}  Connections")).clicked() {
                         self.show_graph = !self.show_graph;
                     }
                 });

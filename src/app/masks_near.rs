@@ -82,7 +82,7 @@ impl PanoApp {
     pub(super) fn near_seams_ui(&mut self, ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
             let tip = "A car or railing close to the camera shows twice or blurred where two photos are blended. This finds such objects and proposes a tight outline of each; with Apply the seams are not allowed to cut through the outline, they run round it (which photo shows which part is decided as before). The outline is shown in the photo first. Nothing changes until you press Apply; the outline is then an ordinary mask you can change or erase.";
-            if ui.add_enabled(self.aligned, egui::Button::new("🚗  Keep seams off near objects")).on_hover_text(tip).on_disabled_hover_text("Needs an alignment: align the photos first.").clicked() {
+            if ui.add_enabled(self.aligned, egui::Button::new(format!("{IC_NEAR}  Keep seams off near objects"))).on_hover_text(tip).on_disabled_hover_text("Needs an alignment: align the photos first.").clicked() {
                 self.mk.near = Some(self.near_plan());
                 // show a photo that has an outline
                 if let Some(p) = self.mk.near.as_ref().and_then(|v| v.first()).and_then(|o| o.photos.first()).map(|p| p.0) {

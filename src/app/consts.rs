@@ -34,10 +34,15 @@ pub(super) const IMAGE_CACHE_UPPER_BOUND: u64 = 268435456; // 0x10000000
 /// Memory budget of the low-memory export when the free memory of the computer is unknown (2 GB).
 pub(super) const FALLBACK_EXPORT_BUDGET: u64 = 2 << 30;
 // ---- Central style values (used by `setup_style`, `card`, `primary_button` and every hand-made frame) ----
-/// Corner radius of buttons, fields, combo boxes, checkboxes and thumbnails (small, so controls look flat and tidy).
-pub(crate) const RADIUS: u8 = 3;
-/// Corner radius of cards, tiles and windows.
-pub(crate) const RADIUS_CARD: u8 = 6;
+/// Corner radius of everything that lies on an island: buttons, fields, thumbnails, cards. There are only two
+/// levels, and corners that lie inside each other fit together (inner = outer minus the distance).
+pub(crate) const RADIUS: u8 = 6;
+/// Corner radius of the outer surfaces: islands, windows and menus.
+pub(crate) const RADIUS_ISLAND: u8 = 10;
+/// Space around the segments inside a strip (step bar); the strip's own radius follows from it.
+pub(super) const STRIP_PAD: i8 = 2;
+/// Corner radius of a strip that holds segments of radius `RADIUS`.
+pub(crate) const RADIUS_STRIP: u8 = RADIUS + STRIP_PAD as u8;
 /// Corner radius of the big image surfaces (point editor panes, preview, mask canvas): square, so a zoomed
 /// photo that fills the surface does not poke its square corners over a rounded edge.
 pub(crate) const RADIUS_CANVAS: u8 = 0;
@@ -51,6 +56,10 @@ pub(super) const ROW_H: f32 = 26.0;
 pub(super) const BIG_H: f32 = 34.0;
 /// Font size of big buttons.
 pub(super) const BIG_FONT: f32 = 15.0;
+/// Gap between the islands (the panels of the main window) and around them; the window background shows through.
+pub(super) const ISLAND_GAP: i8 = 6;
+/// Inner margin of an island.
+pub(super) const ISLAND_MARGIN: i8 = 12;
 /// Inner margin of cards.
 pub(super) const CARD_MARGIN: i8 = 14;
 /// Inner margin of small tiles (photo thumbnails, hints inside panels).
@@ -62,12 +71,12 @@ pub(super) const PHOTO_TILE_W: f32 = 200.0;
 // Neutral greys for the surfaces and a violet accent that matches the program icon
 // (`assets/logo.svg`: #4B3BA8, #6F5BD8, #9C8CFF).
 
-/// Window background behind everything (top bar, empty canvas).
-pub(crate) const BG: Color32 = Color32::from_rgb(20, 20, 21);
-/// Side panels and the main panel.
-pub(crate) const PANEL: Color32 = Color32::from_rgb(28, 28, 30);
-/// Cards, windows, menus.
-pub(crate) const CARD: Color32 = Color32::from_rgb(38, 38, 40);
+/// Window background behind the islands, empty canvas.
+pub(crate) const BG: Color32 = Color32::from_rgb(15, 15, 16);
+/// Islands: the panels of the main window, the inside of secondary windows.
+pub(crate) const PANEL: Color32 = Color32::from_rgb(25, 25, 27);
+/// Cards on an island, windows, menus.
+pub(crate) const CARD: Color32 = Color32::from_rgb(36, 36, 39);
 /// A card or list row under the mouse.
 pub(crate) const CARD_HOVER: Color32 = Color32::from_rgb(46, 46, 49);
 /// Every second row of a table, the inside of drop areas.

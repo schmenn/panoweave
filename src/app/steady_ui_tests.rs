@@ -8,15 +8,15 @@ use super::*;
 const WARM_UP: usize = 12;
 const MEASURED: usize = 40;
 
-/// Everything written in one frame: text, place (tenths of a point) and colour.
-type Texts = Vec<(String, i64, i64, Color32)>;
+/// Everything written in one frame: text, place (tenths of a point) and colour, width.
+type Texts = Vec<(String, i64, i64, Color32, i64)>;
 
 fn collect(shape: &egui::Shape, out: &mut Texts) {
     match shape {
         egui::Shape::Vec(v) => v.iter().for_each(|s| collect(s, out)),
         egui::Shape::Text(t) => {
             let col = t.override_text_color.unwrap_or_else(|| t.galley.job.sections.first().map_or(t.fallback_color, |s| s.format.color));
-            out.push((t.galley.text().to_string(), (t.pos.x * 10.0).round() as i64, (t.pos.y * 10.0).round() as i64, col));
+            out.push((t.galley.text().to_string(), (t.pos.x * 10.0).round() as i64, (t.pos.y * 10.0).round() as i64, col, (t.galley.size().x * 10.0).round() as i64));
         }
         _ => {}
     }
@@ -131,4 +131,27 @@ fn the_windows_do_not_flicker() {
     check("masks", |app| app.mk.open = true);
     check("help", |app| app.show_help = true);
     check("exposure", |app| app.mode = Mode::Exposure);
+}
+
+/// Nothing in the top row may lie on top of something else or outside the window, down to the smallest window.
+#[test]
+fn the_top_row_never_overlaps() {
+    let mut bad = Vec::new();
+    for w in (720..=1700).step_by(10) {
+        for (mode, step) in Step::ALL.iter().map(|s| (Mode::Panorama, *s)).chain([(Mode::Exposure, Step::Photos)]) {
+            let mut app = app_with_photos(2);
+            (app.mode, app.step) = (mode, step);
+            let ctx = egui::Context::default();
+            setup_style(&ctx);
+            let mut s = Screen { ctx, size: Vec2::new(w as f32, 600.0), time: 0.0 };
+            s.frame(&mut app);
+            let mut row: Vec<_> = s.frame(&mut app).into_iter().filter(|t| t.2 < 400).map(|t| (t.1, t.1 + t.4, t.0)).collect();
+            row.sort();
+            assert!(row.len() >= 2, "the top row is missing: {row:?}");
+            // 6 points of air between two texts
+            bad.extend(row.windows(2).filter(|p| p[0].1 + 60 > p[1].0).map(|p| format!("{w} exposure {}: {:?} / {:?}", mode == Mode::Exposure, p[0], p[1])));
+            bad.extend(row.iter().filter(|t| t.0 < 0 || t.1 > w * 10).map(|t| format!("{w} exposure {}: outside {t:?}", mode == Mode::Exposure)));
+        }
+    }
+    assert!(bad.is_empty(), "{} overlaps:\n{}", bad.len(), bad[..bad.len().min(20)].join("\n"));
 }

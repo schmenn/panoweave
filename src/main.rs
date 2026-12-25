@@ -218,12 +218,14 @@ fn main() -> eframe::Result {
         selftest_run(args.files);
         return Ok(());
     }
+    // screenshots of a narrow window: PW_WINDOW=<width>x<height>
+    let size = std::env::var("PW_WINDOW").ok().and_then(|v| v.split_once('x').and_then(|(w, h)| Some([w.parse().ok()?, h.parse().ok()?]))).unwrap_or([1440.0f32, 900.0]);
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("PanoWeave – panorama studio")
             .with_icon(app::palette::window_icon())
-            .with_inner_size([1440.0, 900.0])
-            .with_min_inner_size([960.0, 600.0]),
+            .with_inner_size(size)
+            .with_min_inner_size([720.0, 540.0]),
         wgpu_options: wgpu_configuration(),
         ..Default::default()
     };

@@ -18,7 +18,7 @@ use crate::fine_align::{self, FineStats};
 use crate::patch_matcher;
 use crate::patch_store::{self as ps, Change, Event, LiveFrame, PatchData, PatchState, Phase, RoundInfo, Status, STORE};
 use crate::patch_viz::{self as pv, Colormap, DiffSpace, HeatMode};
-use crate::app::{palette, RADIUS};
+use crate::app::{icons::*, palette, RADIUS};
 use crate::stitch::{Mapper, PanoView};
 use egui::{Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, TextureHandle, TextureOptions, Vec2};
 use image::RgbImage;
@@ -876,7 +876,7 @@ impl PatchWindow {
             _ => "shifted by hand".to_string(),
         };
         if let Some(c) = st.changed {
-            t.push_str(&format!(" · ✎ {} – not applied yet", c.name()));
+            t.push_str(&format!(" · {IC_EDITED}  {} – not applied yet", c.name()));
         }
         t
     }
@@ -1082,7 +1082,7 @@ impl PatchWindow {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("Live preview").strong());
                     ui.checkbox(&mut self.s.live, "Live preview on").on_hover_text("Off: only progress and statistics, no moving overlay (fastest).");
-                    let t = if self.paused { "▶ Resume display" } else { "⏸ Pause display" };
+                    let t = if self.paused { format!("{IC_RUN}  Resume display") } else { format!("{IC_PAUSE}  Pause display") };
                     if ui.button(t).on_hover_text("Freezes only the display – the matching keeps running.").clicked() {
                         self.paused = !self.paused;
                     }
@@ -1155,7 +1155,7 @@ impl PatchWindow {
                 let mem = info.bytes;
                 let t = format!("Patch data in memory: {}", fmt_bytes(mem));
                 if mem > ps::MEMORY_WARN_BYTES {
-                    ui.label(RichText::new(format!("⚠ {t} – a lot; lower the number of areas per pair if memory gets tight.")).color(C_YELLOW));
+                    ui.label(RichText::new(format!("{IC_WARN}  {t} – a lot; lower the number of areas per pair if memory gets tight.")).color(C_YELLOW));
                 } else {
                     ui.label(RichText::new(t).small().weak());
                 }
@@ -1325,7 +1325,7 @@ impl PatchWindow {
             ui.label(format!("Changes not applied yet: {detail}"));
             let can = !pc.busy && !self.data.is_empty() && self.info.phase != Phase::Running;
             if ui
-                .add_enabled(can, egui::Button::new(RichText::new(format!("⟳ Restart optimisation ({n} changed)")).strong()))
+                .add_enabled(can, egui::Button::new(RichText::new(format!("{IC_LEVEL}  Restart optimisation ({n} changed)")).strong()))
                 .on_hover_text("Optimises again with all active patches and their current shifts (disabled ones are left out), then measures a new round for this list.")
                 .clicked()
             {
@@ -1373,7 +1373,7 @@ impl PatchWindow {
         ui.label("zoom");
         ui.add(egui::DragValue::new(&mut self.s.export_zoom).range(EXPORT_ZOOM_RANGE.0..=EXPORT_ZOOM_RANGE.1).suffix("×"));
         ui.checkbox(&mut self.s.export_overlay, "overlay.png");
-        if ui.add_enabled(!self.data.is_empty(), egui::Button::new("🖼 Export images…")).clicked() {
+        if ui.add_enabled(!self.data.is_empty(), egui::Button::new(format!("{IC_PHOTO}  Export images…"))).clicked() {
             let idx: Vec<usize> = match self.s.export_which {
                 ExportWhich::All => (0..self.data.len()).collect(),
                 ExportWhich::Filtered => self.rows.clone(),
@@ -1697,13 +1697,13 @@ impl PatchWindow {
         let ctx = ui.ctx().clone();
         ui.horizontal(|ui| {
             ui.label(RichText::new(format!("Patch {} – {}", d.id, self.pair_name(pc, d.image_a, d.image_b))).strong().size(15.0));
-            if ui.button("◀ Previous").clicked() {
+            if ui.button(format!("{IC_PREVIOUS}  Previous")).clicked() {
                 self.step_detail(-1);
             }
-            if ui.button("Next ▶").clicked() {
+            if ui.button(format!("Next  {IC_NEXT}")).clicked() {
                 self.step_detail(1);
             }
-            if ui.button("✕").on_hover_text("Close the detail view").clicked() {
+            if ui.button(IC_CLOSE).on_hover_text("Close the detail view").clicked() {
                 self.detail = None;
             }
         });

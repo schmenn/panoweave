@@ -7,6 +7,7 @@
 //! Points placed by hand and protected points are reported but never offered for removal.
 
 use crate::align::{ControlPoint, CpKind};
+use crate::app::icons::*;
 use crate::engine;
 use crate::features::{self, SkyMask};
 
@@ -117,7 +118,7 @@ pub fn removable_idx(cps: &[ControlPoint], found: impl Iterator<Item = usize>, i
 /// Text of the remove button: "Remove n", or why there is nothing to remove ("0 to remove (2 by hand, 1 protected)").
 pub fn button_text(r: &Removal) -> String {
     if !r.remove.is_empty() {
-        return format!("🗑 Remove {}", r.remove.len());
+        return format!("{IC_DELETE}  Remove {}", r.remove.len());
     }
     let mut why = Vec::new();
     if r.skipped_manual > 0 {
@@ -289,7 +290,7 @@ mod tests {
 
     #[test]
     fn button_says_why_nothing_can_be_removed() {
-        assert_eq!(button_text(&Removal { remove: vec![3, 4], ..Default::default() }), "🗑 Remove 2");
+        assert_eq!(button_text(&Removal { remove: vec![3, 4], ..Default::default() }), format!("{IC_DELETE}  Remove 2"));
         assert_eq!(button_text(&Removal::default()), "0 to remove");
         assert_eq!(button_text(&Removal { remove: vec![], skipped_manual: 2, skipped_protected: 1 }), "0 to remove (2 by hand, 1 protected)");
         assert_eq!(button_text(&Removal { remove: vec![], skipped_manual: 0, skipped_protected: 1 }), "0 to remove (1 protected)");

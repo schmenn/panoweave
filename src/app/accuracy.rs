@@ -85,7 +85,7 @@ impl PanoApp {
                 ui.checkbox(&mut self.acc.cfg.with_fine, "also with fine alignment");
             });
             ui.horizontal_wrapped(|ui| {
-                if primary_button(ui, "🔎  Try all ways", !self.busy() && !self.cps.is_empty() && self.photos.len() >= 2).clicked() {
+                if primary_button(ui, format!("{IC_FIND}  Try all ways"), !self.busy() && !self.cps.is_empty() && self.photos.len() >= 2).clicked() {
                     self.run_accuracy_search();
                 }
                 if self.acc.report.is_some() && ui.button("Keep current").on_hover_text("Close the table and leave the alignment as it is.").clicked() {

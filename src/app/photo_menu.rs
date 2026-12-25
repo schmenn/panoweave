@@ -39,7 +39,7 @@ pub(super) struct MenuItem {
 pub(super) fn menu_items(s: &MenuState) -> Vec<MenuItem> {
     let item = |action, label, usable, hint, danger| MenuItem { action, label, usable, hint, danger };
     let wait = "Wait until the current task has finished.";
-    let mut v = vec![item(PhotoAction::EditMasks, "🖌  Edit masks…", true, "Paint where this photo must or must not be used.", false)];
+    let mut v = vec![item(PhotoAction::EditMasks, "Edit masks…", true, "Paint where this photo must or must not be used.", false)];
     if s.has_mask {
         v.push(item(PhotoAction::ClearMasks, "Clear masks of this photo", true, "Removes everything painted on this photo. Can be taken back in the mask window.", false));
     }

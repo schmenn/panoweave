@@ -120,7 +120,7 @@ impl PanoApp {
                 });
             }
             let v = self.pe.views[pane.i()];
-            if ui.small_button("⤢ Fit").clicked() {
+            if ui.small_button(format!("{IC_FIT}  Fit")).clicked() {
                 events.push(PaneEvent::Fit(pane));
             }
             ui.label(RichText::new(format!("{:.0} %", v.zoom.max(0.01) * 100.0)).small().color(MUTED));
@@ -185,7 +185,7 @@ impl PanoApp {
                     painter.line_segment([s - d * (r + 6.0), s - d * 3.0], Stroke::new(1.4, Color32::WHITE));
                     painter.line_segment([s + d * 3.0, s + d * (r + 6.0)], Stroke::new(1.4, Color32::WHITE));
                 }
-                let lock = if c.locked { "🔒 " } else { "" };
+                let lock = if c.locked { format!("{IC_LOCKED} ") } else { String::new() };
                 let info = if self.aligned { format!("{lock}#{} · {:.2} px", num + 1, c.err) } else { format!("{lock}#{}", num + 1) };
                 painter.text(s + Vec2::new(14.0, -14.0), Align2::LEFT_BOTTOM, info, FontId::proportional(12.5), Color32::WHITE);
             } else {
@@ -197,7 +197,7 @@ impl PanoApp {
                     painter.rect_stroke(Rect::from_center_size(s, Vec2::splat(8.0)), 0.0, Stroke::new(1.4, col), StrokeKind::Middle);
                 }
                 if c.locked {
-                    painter.text(s + Vec2::new(7.0, 7.0), Align2::LEFT_TOP, "🔒", FontId::proportional(11.0), Color32::WHITE);
+                    painter.text(s + Vec2::new(7.0, 7.0), Align2::LEFT_TOP, IC_LOCKED, FontId::proportional(11.0), Color32::WHITE);
                 }
                 if v.zoom > 2.5 {
                     painter.text(s + Vec2::new(7.0, -7.0), Align2::LEFT_BOTTOM, format!("{}", num + 1), FontId::proportional(11.0), col);
@@ -325,7 +325,7 @@ impl PanoApp {
                     let full_h = self.photos[idx].h as f32;
                     let hx = 0.5 * MAGNIFIER_WIDTH / full_w;
                     let hy = 0.5 * MAGNIFIER_WIDTH / full_h;
-                    painter.rect_filled(lr.expand(3.0), f32::from(RADIUS_CARD), Color32::BLACK);
+                    painter.rect_filled(lr.expand(3.0), f32::from(RADIUS), Color32::BLACK);
                     painter.image(t, lr, Rect::from_min_max(Pos2::new(u.x - hx, u.y - hy), Pos2::new(u.x + hx, u.y + hy)), Color32::WHITE);
                     painter.line_segment([lr.center() - Vec2::new(10.0, 0.0), lr.center() + Vec2::new(10.0, 0.0)], Stroke::new(1.0, MARK_RED));
                     painter.line_segment([lr.center() - Vec2::new(0.0, 10.0), lr.center() + Vec2::new(0.0, 10.0)], Stroke::new(1.0, MARK_RED));
