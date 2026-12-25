@@ -121,11 +121,14 @@ impl PanoApp {
     /// Controls of the sky check: switch, threshold, "Check photos" / count and the remove button.
     /// `list` adds the list filter (used in the list of all points).
     pub(super) fn sky_ui(&mut self, ui: &mut egui::Ui, list: bool) {
-        ui.checkbox(&mut self.sky_cfg.enabled, "Find points on sky or cloud")
-            .on_hover_text("Marks points whose surroundings are sky or cloud in either photo (clouds move between shots). Nothing is changed until you press Remove.");
-        if !self.sky_cfg.enabled {
-            return;
+        ui.checkbox(&mut self.sky_cfg.enabled, "Find points on sky or cloud").on_hover_text(super::points_side::SKY_TIP);
+        if self.sky_cfg.enabled {
+            self.sky_body(ui, list);
         }
+    }
+
+    /// The controls of the sky check without its switch.
+    pub(super) fn sky_body(&mut self, ui: &mut egui::Ui, list: bool) {
         let (lo, hi) = sky_points::THRESHOLD_RANGE;
         ui.label("above");
         ui.add(egui::DragValue::new(&mut self.sky_cfg.threshold).range(lo..=hi).speed(0.01).fixed_decimals(2))

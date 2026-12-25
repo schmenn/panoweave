@@ -35,6 +35,7 @@ mod points_foliage;
 mod points_panes;
 mod points_predict;
 mod points_select;
+mod points_side;
 mod points_snap;
 mod select_shapes;
 mod state;
@@ -91,8 +92,14 @@ impl eframe::App for PanoApp {
         self.status_bar(ui);
         match self.mode {
             Mode::Panorama => {
-                self.photo_list(ui);
-                egui::CentralPanel::default().frame(island(ISLAND_GAP)).show(ui, |ui| match self.step {
+                if self.photo_list_fits(&ctx) {
+                    self.photo_list(ui);
+                }
+                let side = self.points_side_open(&ctx);
+                if side {
+                    self.points_side(ui);
+                }
+                egui::CentralPanel::default().frame(island(if side { 0 } else { ISLAND_GAP })).show(ui, |ui| match self.step {
                     Step::Photos => self.ui_photos(ui),
                     Step::Points => self.ui_points(ui),
                     Step::Align => self.ui_align(ui),

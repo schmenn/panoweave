@@ -16,7 +16,8 @@ fn collect(shape: &egui::Shape, out: &mut Texts) {
         egui::Shape::Vec(v) => v.iter().for_each(|s| collect(s, out)),
         egui::Shape::Text(t) => {
             let col = t.override_text_color.unwrap_or_else(|| t.galley.job.sections.first().map_or(t.fallback_color, |s| s.format.color));
-            out.push((t.galley.text().to_string(), (t.pos.x * 10.0).round() as i64, (t.pos.y * 10.0).round() as i64, col, (t.galley.size().x * 10.0).round() as i64));
+            // right-aligned texts hang to the left of their position
+            out.push((t.galley.text().to_string(), ((t.pos.x + t.galley.rect.left()) * 10.0).round() as i64, (t.pos.y * 10.0).round() as i64, col, (t.galley.size().x * 10.0).round() as i64));
         }
         _ => {}
     }
@@ -200,4 +201,112 @@ fn the_photo_menu_opens_from_the_button_and_the_whole_row() {
     app2.step = Step::Align;
     s2.frame(&mut app2);
     assert!(open(&s2.click(&mut app2, dots[1] - Vec2::new(30.0, 0.0), egui::PointerButton::Secondary)), "right click");
+}
+
+/// The tools of the point editor stay in one row without overlaps, in every window width, with every tool and with
+/// the right side open or folded; the photos start at the same height whatever tool is on.
+#[test]
+fn the_point_tools_fit_in_one_row() {
+    use PointTool::*;
+    let mut bad = Vec::new();
+    for w in (720..=1700).step_by(20) {
+        for side in [false, true] {
+            let mut tops = Vec::new();
+            for tool in [Edit, Add, PatchClick, SelectBrush] {
+                let mut app = app_with_photos(3);
+                (app.step, app.pe.tool, app.matched) = (Step::Points, tool, true);
+                app.cps = (0..6).map(|k| point(0, 1, k)).collect();
+                app.vp.set_flag("points_side_wide", side);
+                app.vp.set_flag("points_side_narrow", side);
+                let ctx = egui::Context::default();
+                setup_style(&ctx);
+                let mut s = Screen { ctx, size: Vec2::new(w as f32, 700.0), time: 0.0 };
+                s.frame(&mut app);
+                let t = s.frame(&mut app);
+                let what = format!("{w} side {side} {tool:?}");
+                let photo: Vec<_> = t.iter().filter(|x| x.0 == "Photo 1" || x.0 == "Photo 2").collect();
+                assert_eq!(photo.len(), 2, "{what}: both photos are there");
+                tops.push((photo[0].2, photo[1].2));
+                let first = t.iter().find(|x| x.0.starts_with(IC_SELECT)).unwrap_or_else(|| panic!("{what}: no tools"));
+                let end = t.iter().find(|x| x.0 == IC_SIDE).unwrap_or_else(|| panic!("{what}: no button for the side"));
+                for line in [first.2, photo[0].2 - 300] {
+                    let mut row: Vec<_> = t.iter().filter(|x| (x.2 - line).abs() < 90 && x.1 >= first.1 && x.1 <= end.1).map(|x| (x.1, x.1 + x.4, x.0.clone())).collect();
+                    row.sort();
+                    bad.extend(row.windows(2).filter(|p| p[0].1 + 30 > p[1].0).map(|p| format!("{what}: {:?} / {:?}", p[0], p[1])));
+                }
+                if end.1 + end.4 > i64::from(w) * 10 {
+                    bad.push(format!("{what}: outside {end:?}"));
+                }
+            }
+            assert!(tops.iter().all(|t| *t == tops[0]), "{w} side {side}: the photos jump with the tool: {tops:?}");
+        }
+    }
+    assert!(bad.is_empty(), "{} overlaps:\n{}", bad.len(), bad[..bad.len().min(20)].join("\n"));
+}
+
+/// The button folds the right side away and brings it back; in a narrow window the photo list makes room for it.
+#[test]
+fn the_right_side_folds_away() {
+    for (w, open_at_start) in [(1400.0, true), (900.0, false)] {
+        let mut app = app_with_photos(3);
+        app.step = Step::Points;
+        let ctx = egui::Context::default();
+        setup_style(&ctx);
+        let mut s = Screen { ctx, size: Vec2::new(w, 800.0), time: 0.0 };
+        let has = |t: &Texts, x: &str| t.iter().any(|y| y.0 == x);
+        s.frame(&mut app);
+        let mut t = s.frame(&mut app);
+        let mut open = open_at_start;
+        for _ in 0..3 {
+            assert_eq!(has(&t, "All photos"), open, "width {w}");
+            assert_eq!(has(&t, "Your photos"), w > 1100.0 || !open, "width {w}: photo list");
+            let b = t.iter().find(|x| x.0 == IC_SIDE).expect("button");
+            t = s.click(&mut app, Pos2::new(b.1 as f32 / 10.0 + 5.0, b.2 as f32 / 10.0 + 7.0), egui::PointerButton::Primary);
+            open = !open;
+        }
+    }
+}
+
+/// Secondary windows are windows of the operating system, which can be moved to another monitor; nothing opens a
+/// window that is stuck inside the main one (only pictures taken with `--screenshot` embed them).
+#[test]
+fn secondary_windows_are_real_windows() {
+    use std::cell::RefCell;
+    thread_local!(static OPENED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) });
+    egui::Context::set_immediate_viewport_renderer(|ctx, mut v| {
+        OPENED.with(|o| o.borrow_mut().push(v.builder.title.clone().unwrap_or_default()));
+        let id = v.ids.this;
+        let input = egui::RawInput { viewport_id: id, viewports: std::iter::once((id, egui::ViewportInfo::default())).collect(), screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(900.0, 700.0))), ..Default::default() };
+        ctx.run_ui(input, |ui| (v.viewport_ui_cb)(ui)).textures_delta.clear();
+    });
+    type Open = fn(&mut PanoApp);
+    let windows: [(&str, Open); 5] = [
+        ("connections", |a| a.show_graph = true),
+        ("point list", |a| a.show_cp_list = true),
+        ("overlap", |a| a.show_overlap = true),
+        ("masks", |a| a.mk.open = true),
+        ("help", |a| a.show_help = true),
+    ];
+    for (name, open) in windows {
+        let mut app = app_with_photos(3);
+        app.step = Step::Points;
+        let ctx = egui::Context::default();
+        ctx.set_embed_viewports(false); // like eframe on a desktop
+        setup_style(&ctx);
+        let mut s = Screen { ctx, size: Vec2::new(1400.0, 900.0), time: 0.0 };
+        s.frame(&mut app);
+        OPENED.with(|o| o.borrow_mut().clear());
+        open(&mut app);
+        s.frame(&mut app);
+        assert_eq!(OPENED.with(|o| o.borrow().len()), 1, "{name}: not a window of its own");
+    }
+    // and nobody goes around the shared helper
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let files = std::fs::read_dir(src.join("app")).unwrap().chain(std::fs::read_dir(&src).unwrap()).map(|e| e.unwrap().path());
+    let call = concat!("Window", "::new(");
+    for f in files.filter(|f| f.extension().is_some_and(|e| e == "rs") && !f.ends_with("viewport_window.rs")) {
+        let t = std::fs::read_to_string(&f).unwrap();
+        let bad: Vec<_> = t.lines().filter(|l| l.contains(call) && !l.contains(concat!("Patch", "Window", "::new("))).collect();
+        assert!(bad.is_empty(), "{}: {bad:?}", f.display());
+    }
 }

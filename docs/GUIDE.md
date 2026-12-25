@@ -68,22 +68,24 @@ Matching points (control points) are spots that show the same thing in two photo
 
 ![The point editor](points.png)
 
-**Finding points automatically**
+The tools are in one row above the photos; everything else is on the **right side**, in groups: all photos, this pair, selected points, placing points, clean up. The button at the right end of the tool row folds the right side away, so the photos get the width, and brings it back; the program remembers it (separately for wide and narrow windows). In a narrow window (below about 1100 points) it starts folded, and the photo list makes room while it is open.
 
-- **Find points in all photos again** searches all photo pairs. It replaces the automatic points; points placed by hand and protected points are kept.
+**Finding points automatically** (group *All photos*)
+
+- **Find points** (*Find points again* once there are points) searches all photo pairs. It replaces the automatic points; points placed by hand and protected points are kept.
 - **Detail:** *Fast*, *Balanced* (default) or *Thorough (difficult scenes)*: how many features per photo are looked at. Thorough is slower and helps with little texture or very different photos.
 - **Ignore sky & clouds** (on by default): clouds move between shots, so points on them pull the photos apart. Turn it off only if the sky is the only overlap.
 - **Points per pair:** how many points are kept per pair (8 to 300). More points do not make the alignment much better once each pair has a few dozen good ones.
-- **Find points for these two photos** (or *Find more points…* when the pair has points already) searches only the pair on screen. It **adds** points and never replaces or moves one: every point the pair has stays (also the automatic ones you may have checked), and a found point that lies on an existing point (closer than about 6 px in either photo) is not added a second time. The message says "N new, M already there".
+- **Find more** in the group *This pair* (*Find points* when the pair has none yet) searches only the pair on screen. It **adds** points and never replaces or moves one: every point the pair has stays (also the automatic ones you may have checked), and a found point that lies on an existing point (closer than about 6 px in either photo) is not added a second time. The message says "N new, M already there".
 
 **The two photos on screen** are chosen with the drop-downs above them (or by clicking a pair in the [connection graph](#connections)). **Swap sides** swaps them. How to edit points is described in [section 4](#4-the-point-editor-in-detail).
 
-**Cleaning up**
+**Cleaning up** (group *Clean up*)
 
-- **Remove points worse than … px → Clean up** deletes points with a large alignment error (after aligning). Protected points stay.
-- **Delete all in this pair** deletes the points of the pair on screen (protected points stay).
-- **Find points on sky or cloud** finds points that still sit on sky (placed by hand, from the patch click, from old projects). The photos are checked once ("Check N photos"); the threshold sets how much sky around a point counts. **Remove N** removes them as one undo step. Points placed by hand are only removed with "include points placed by hand"; protected points never. When nothing can be removed, the button says why.
-- **Foliage** (shown while "Count points and patches on foliage less" is on): the same for points on foliage. The threshold is the foliage value (0 to 1) from which a point counts; restless errors after aligning decide, so align first. "Check N photos" looks at the photos once; **Remove N** removes the automatic points on foliage as one undo step (hand-placed only with "include points placed by hand", protected never). Nothing is removed unless you press the button: by default foliage is only counted less.
+- **Error above … px → Remove** deletes points with a large alignment error (after aligning). Protected points stay.
+- **Delete all** in the group *This pair* deletes the points of the pair on screen (protected points stay).
+- **Find points on sky** finds points that still sit on sky (placed by hand, from the patch click, from old projects). The photos are checked once ("Check N photos"); the threshold sets how much sky around a point counts. **Remove N** removes them as one undo step. Points placed by hand are only removed with "include points placed by hand"; protected points never. When nothing can be removed, the button says why.
+- **Foliage above** (shown while "Count points and patches on foliage less" is on): the same for points on foliage. The threshold is the foliage value (0 to 1) from which a point counts; restless errors after aligning decide, so align first. "Check N photos" looks at the photos once; **Remove N** removes the automatic points on foliage as one undo step (hand-placed only with "include points placed by hand", protected never). Nothing is removed unless you press the button: by default foliage is only counted less.
 
 ### Step 3: Align
 
@@ -163,19 +165,19 @@ The export is made strip by strip and written straight to the file, so it works 
 
 The point editor (step 2) shows two photos side by side.
 
-**Moving around:** scroll to zoom, drag with the right mouse button (or on empty space) to move the photo, double-click to fit (**Fit**).
+**Moving around:** scroll to zoom, drag with the right mouse button (or on empty space) to move the photo, double-click to fit (or the button with the four arrows). The line under the photos always says what to do next with the tool in use.
 
-**Select / edit** (the default tool) and its selection shapes:
+**Select** (the default tool) and its selection shapes (icons next to the tools: click, rectangle, lasso, brush):
 
 - **Click** a point to select it. The red square is the match window, the dashed white square the search area. **Drag** a point to move it; it snaps to the exact spot when you let go (hold **Alt** when you start the drag: no snapping, the point stays exactly where you drop it). **Delete** removes it.
 - **Shift+click** or **Ctrl+click** adds a point to the selection or takes it out.
 - **Rectangle**: drag on empty space to select the points inside. Shift adds, Ctrl takes out.
 - **Lasso**: the same lasso as in the mask editor. Drag around an area on empty space (the points inside are selected when you let go), or click corner by corner and close with a double click or Enter. Esc cancels, Ctrl+Z takes the last corner back. Shift adds, Ctrl takes out. Clicking or dragging a point itself still selects or moves it, unless a lasso is already being drawn.
-- **Brush**: click or paint to select the points under the brush (radius next to it).
-- **Delete selected** removes all selected points as one undo step.
-- **Snap selected** lets all selected points snap to the exact spot in the background (only results with at least 80 % match are taken; protected points are left alone).
+- **Brush**: click or paint to select the points under the brush (radius in the line under the photos).
+- **Delete** (group *Selected points*, or the Delete key) removes all selected points as one undo step.
+- **Snap** lets all selected points snap to the exact spot in the background (only results with at least 80 % match are taken; protected points are left alone).
 
-**Add point:** click a distinctive spot (a corner, a sharp detail) in either photo, then the same spot in the other; the other side looks for the matching spot, and both sides behave the same whether you start left or right. **The photo you start in is the start side.** With **then find more automatically** PanoWeave grows more points around it. **If the other side snapped wrongly,** the new point stays selected: click in the photo where PanoWeave searched and that side moves to your click, as often as you like and also far from the wrong proposal (the snap only corrects within a few pixels of your click, and a weak match leaves it exactly where you clicked, so it cannot jump back). A click in the photo you started in begins the next point; you correct the start side itself by dragging it. **Alt+click** never snaps. **Esc** or **Ctrl+click** also begin the next point, but are no longer needed. Points you moved, dragged or snapped count as placed by hand.
+**Add point:** click a distinctive spot (a corner, a sharp detail) in either photo, then the same spot in the other; the other side looks for the matching spot, and both sides behave the same whether you start left or right. **The photo you start in is the start side.** With **then find more** PanoWeave grows more points around it. **If the other side snapped wrongly,** the new point stays selected: click in the photo where PanoWeave searched and that side moves to your click, as often as you like and also far from the wrong proposal (the snap only corrects within a few pixels of your click, and a weak match leaves it exactly where you clicked, so it cannot jump back). A click in the photo you started in begins the next point; you correct the start side itself by dragging it. **Alt+click** never snaps. **Esc** or **Ctrl+click** also begin the next point, but are no longer needed. Points you moved, dragged or snapped count as placed by hand.
 
 **Patch click:** click roughly the same spot in both photos. PanoWeave uses the rotation and zoom of nearby points (and of the alignment) to find the exact spot, even when the photos are turned or zoomed differently, and suggests more pairs around it. Check the suggestions and press **Accept** or **Discard**. Nothing is added without your click.
 
@@ -248,7 +250,7 @@ If a nearer object (a car, a fence) does not fit the rest, **Find points** says 
 Points and patches on such an object count less automatically ("Count points and patches on near objects less"), so the background lines up. The photos were not taken around the lens. Try the **Parallax mode** in the fine alignment, **Smart seams** and masks in the export, and avoid points on close objects (they cannot fit both the near and the far parts).
 
 **A high average error after aligning**
-Look at the worst points: open **All points (F3)**, sort by error, check the top ones in the point editor and delete wrong ones, or use **Clean up**. Then align again.
+Look at the worst points: open **All points (F3)**, sort by error, check the top ones in the point editor and delete wrong ones, or use **Clean up** on the right side of the point editor. Then align again.
 
 **Measuring the fit (for testing and comparing settings)**
 `panoweave --accuracy <photos or project.pwproj>` (command line, no window; with a project file it uses the points of the project, protected ones included, and also prints how well they fit per pair) aligns the photos like the **Align** button and then measures how far the photos are still apart in their overlaps, on spots that are neither points nor control areas. Removing points cannot make this number better, so it shows whether a setting really helps. It measures on 3200 px copies of the photos, because on the 1600 px working images part of the number is the inaccuracy of the measurement itself (0.40 instead of 0.27 px on the test photos); the photos are therefore loaded a second time and it takes a little longer. It prints the median and the worst 10 % (in pixels of the 1600 px working image) and, with `PW_ACC_PAIRS=1`, every photo pair, worst first. On the test photos: about 0.3 px for a still scene; pairs with near trees (probably parallax or wind) reach 1.5–2.5 px, which no alignment setting removes (use the Parallax mode, masks and smart seams there).
@@ -317,7 +319,7 @@ Shortcuts do nothing while a text or number field has the keyboard focus (there 
 |---|---|
 | Scroll | Zoom at the mouse position |
 | Double-click | Fit the photo into its half (same as **Fit**) |
-| Drag on empty space | Move the photo (with **Select / edit** set to Click) |
+| Drag on empty space | Move the photo (with **Select** set to Click) |
 | Right-button drag | Move the photo, also while Rectangle, Lasso or Brush is chosen |
 | Click a point | Select it; the partner in the other photo is centred when that half is zoomed in |
 | Drag a point | Move it; it snaps to the exact spot when you let go (protected points stay) |

@@ -70,13 +70,13 @@ impl PanoApp {
     }
 
     /// The "Area" button of the tool row (not there when the tool is switched off in the configuration).
-    pub(super) fn area_tool_button(&mut self, ui: &mut egui::Ui) {
+    pub(super) fn area_tool_button(&mut self, ui: &mut egui::Ui, text: &str) {
         if !self.area_cfg.enabled {
             return;
         }
         if ui
-            .add(egui::Button::selectable(self.pe.tool == PointTool::Area, format!("{IC_AREA}  Area")))
-            .on_hover_text("Draw a rough rectangle round the same surface (a sign, a number plate, a wall) in the left and in the right photo, pull its corners onto the surface (slanted ones too), then the two areas are compared exactly and several points on corners with real structure are proposed.")
+            .add(egui::Button::selectable(self.pe.tool == PointTool::Area, text))
+            .on_hover_text("Area: draw a rough rectangle round the same surface (a sign, a number plate, a wall) in the left and in the right photo, pull its corners onto the surface (slanted ones too), then the two areas are compared exactly and several points on corners with real structure are proposed.")
             .clicked()
         {
             self.pe.tool = PointTool::toggle(self.pe.tool, PointTool::Area);
@@ -221,7 +221,7 @@ impl PanoApp {
             (Some(e), _) => self.set_status(e.clone(), BAD),
             (None, note) => self.set_status(
                 format!(
-                    "Area: {} points proposed (mean score {:.2}, zoom ×{:.2}, rotation {:.1}°) – accept or discard them below.{}",
+                    "Area: {} points proposed (mean score {:.2}, zoom ×{:.2}, rotation {:.1}°) – accept or discard them above the photos.{}",
                     r.points.len(),
                     r.mean_score(),
                     r.zoom(),
@@ -301,17 +301,22 @@ impl PanoApp {
         }
     }
 
-    /// Strip under the toolbar while the Area tool is on.
-    pub(super) fn area_panel(&mut self, ui: &mut egui::Ui) {
-        let (has_a, has_b) = (self.area.quad[0].is_some(), self.area.quad[1].is_some());
-        let state = match (has_a, has_b) {
-            (false, false) => "Area: drag a rough rectangle round a surface (sign, number plate, wall) in one photo, then round the same surface in the other. Pull the corner dots onto the surface (slanted surfaces too), drag inside to move it, drag outside to draw it again. Esc clears.",
+    /// What to do next in the Area tool (line under the photos).
+    pub(super) fn area_hint(&self) -> &'static str {
+        let done = self.area.result.as_ref().is_some_and(|r| (r.a, r.b) == (self.pe.a, self.pe.b) && r.error.is_none());
+        match (self.area.quad[0].is_some(), self.area.quad[1].is_some()) {
+            _ if done => "Check the suggestions above the photos, then accept or discard them. Pull a corner and match again if the area is wrong.",
+            (false, false) => "Drag a rough rectangle round a surface (sign, number plate, wall) in one photo, then round the same surface in the other. Pull the corner dots onto the surface, drag inside to move it, drag outside to draw it again. Esc clears.",
             (true, false) => "Now drag a rectangle round the same surface in the RIGHT photo.",
             (false, true) => "Now drag a rectangle round the same surface in the LEFT photo.",
-            (true, true) => "Both areas are there – pull the corners onto the surface if needed (a bit off is fine, it is corrected), then press \"Match the areas\".",
-        };
+            (true, true) => "Pull the corners onto the surface if needed (a bit off is fine, it is corrected), then press \"Match the areas\".",
+        }
+    }
+
+    /// Row and suggestions under the tools while the Area tool is on.
+    pub(super) fn area_panel(&mut self, ui: &mut egui::Ui) {
+        let (has_a, has_b) = (self.area.quad[0].is_some(), self.area.quad[1].is_some());
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(state).small().color(ACCENT));
             let ready = has_a && has_b && self.area.drag.is_none() && !self.busy();
             if ui.add_enabled(ready, egui::Button::new(RichText::new(format!("{IC_RUN}  Match the areas")).strong())).on_hover_text("Compares the two areas exactly (patch matching, sub-pixel) and proposes points where there is real structure.").clicked() {
                 self.run_area();
@@ -327,6 +332,7 @@ impl PanoApp {
             return;
         }
         egui::Frame::new().fill(CARD).corner_radius(CornerRadius::same(RADIUS)).inner_margin(egui::Margin::same(TILE_MARGIN)).show(ui, |ui| {
+            ui.set_width(ui.available_width());
             if let Some(e) = &r.error {
                 ui.label(RichText::new(e).color(BAD));
                 return;

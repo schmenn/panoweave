@@ -104,7 +104,7 @@ impl PanoApp {
         let mut removing_dups = false;
         let spec = WinSpec { key: "cp_list", title: "All control points".into(), size: [760.0, 520.0], min_size: [420.0, 260.0], fill: None, undo_keys: true };
         let mut vp = std::mem::take(&mut self.vp);
-        let force = self.demo.is_some();
+        let force = self.screenshot.is_some();
         vp.show(ctx, &spec, &mut open, force, |ui| {
                 // filter
                 let (pa, pb) = (self.pe.a, self.pe.b);
@@ -418,7 +418,7 @@ impl PanoApp {
         let mut redraw = false;
         let spec = WinSpec { key: "overlap", title: "Overlap check".into(), size: [820.0, 640.0], min_size: [420.0, 320.0], fill: None, undo_keys: true };
         let mut vp = std::mem::take(&mut self.vp);
-        let force = self.demo.is_some();
+        let force = self.screenshot.is_some();
         vp.show(ctx, &spec, &mut open, force, |ui| {
                 if !self.aligned || a >= self.photos.len() || b >= self.photos.len() || a == b {
                     ui.label(RichText::new("Align the photos first (step 3).").color(MUTED));
@@ -639,7 +639,7 @@ impl PanoApp {
         let mut photo_choice = None;
         let spec = WinSpec { key: "graph", title: "Connections between the photos".into(), size: [760.0, 640.0], min_size: [420.0, 320.0], fill: Some(PANEL), undo_keys: true };
         let mut vp = std::mem::take(&mut self.vp);
-        let force = self.demo.is_some();
+        let force = self.screenshot.is_some();
         vp.show(ctx, &spec, &mut open, force, |ui| {
             // scrolls when the window is lower than the graph and the lists
             egui::ScrollArea::vertical().id_salt("graph_scroll").auto_shrink([false, false]).show(ui, |ui| {
@@ -842,7 +842,7 @@ impl PanoApp {
         let mut open = self.show_help;
         let spec = WinSpec { key: "help", title: "How PanoWeave works".into(), size: [520.0, 420.0], min_size: [360.0, 240.0], fill: None, undo_keys: false };
         let mut vp = std::mem::take(&mut self.vp);
-        let force = self.demo.is_some();
+        let force = self.screenshot.is_some();
         vp.show(ctx, &spec, &mut open, force, |ui| {
             egui::ScrollArea::vertical().id_salt("help_scroll").auto_shrink([false, false]).show(ui, |ui| {
                 ui.label(RichText::new("Panorama").strong());

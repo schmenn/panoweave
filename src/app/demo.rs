@@ -33,11 +33,14 @@ impl PanoApp {
             if d == "patches" || d == "patchdetail" {
                 // the screenshot only shows the main window, so the patch window is embedded;
                 // it is open from the start so the live preview runs during the matching
-                ctx.set_embed_viewports(true);
+                if self.screenshot.is_some() {
+                    ctx.set_embed_viewports(true);
+                }
                 self.patch_win.open = true;
             }
             self.show_cp_list = d == "cplist";
             self.show_overlap = d == "overlap";
+            self.show_graph = d == "connections";
             match d {
                 "exposure" => {
                     self.mode = Mode::Exposure;

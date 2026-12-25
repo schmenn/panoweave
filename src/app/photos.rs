@@ -408,8 +408,7 @@ impl PanoApp {
             end
         };
         // without the file ending, which says little here (the tooltip has the whole name)
-        let name = Path::new(&p.name).file_stem().map_or(p.name.clone(), |n| n.to_string_lossy().into_owned());
-        line(format!("{}. {name}", i + 1), 14.5, if p.enabled { Color32::WHITE } else { MUTED }, left, thumb.center().y - 9.0);
+        line(format!("{}. {}", i + 1, short_name(&p.name)), 14.5, if p.enabled { Color32::WHITE } else { MUTED }, left, thumb.center().y - 9.0);
         let y = thumb.center().y + 11.0;
         let mut x = left;
         let text = match status {
