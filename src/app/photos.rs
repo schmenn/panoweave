@@ -371,7 +371,7 @@ impl PanoApp {
                     for i in 0..self.photos.len() {
                         let menu_state = self.menu_state(i);
                         let p = &mut self.photos[i];
-                        let connected = !self.matched || comps.get(i) == Some(&main_group);
+                        let in_main = comps.get(i) == Some(&main_group);
                         let pts = per_photo[i];
                         let highlight = self.step == Step::Points && (self.pe.a == i || self.pe.b == i);
                         egui::Frame::new()
@@ -396,13 +396,7 @@ impl PanoApp {
                                             ui.label(RichText::new("🖌 has masks").small().color(MASK_GREEN));
                                         }
                                         if self.matched {
-                                            let (t, c) = if !p.enabled {
-                                                ("left out".to_string(), MUTED)
-                                            } else if connected {
-                                                (format!("{pts} points"), GOOD)
-                                            } else {
-                                                ("no overlap found".to_string(), BAD)
-                                            };
+                                            let (t, c) = photo_status(p.enabled, in_main, pts);
                                             ui.label(RichText::new(t).small().color(c));
                                         }
                                         ui.horizontal(|ui| {

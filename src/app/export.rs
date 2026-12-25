@@ -98,6 +98,19 @@ pub(super) fn render_photo_of(s: &ExportSrc, img: Arc<RgbImage>) -> RenderPhoto 
     RenderPhoto { img, w: *w as f64, h: *h as f64, rot: *rot, lens: *lens, gain: *gain, gain_map: gain_map.clone(), photometry: *photometry, field: field.clone(), full_long: (*w).max(*h) as f64, trusted: *trusted, mask: mask.clone() }
 }
 
+/// Seconds between two readings of the free memory and disk space shown in the export step.
+const FREE_REFRESH_S: f64 = 2.0;
+
+/// Free memory and disk space as shown in the export step. Both change all the time by tiny amounts: read anew in every
+/// frame, the rounded numbers (and the number of strips that follows from them) jump to and fro.
+#[derive(Clone)]
+pub(super) struct FreeShown {
+    read_at: f64,
+    target: PathBuf,
+    memory: Option<u64>,
+    disk: Option<u64>,
+}
+
 impl PanoApp {
     // ---------------- export ----------------
 
@@ -131,20 +144,34 @@ impl PanoApp {
         (w, ((w as f64 / asp).round() as usize).max(16))
     }
 
-    /// Memory the export may use in total (strips plus photo cache), if known.
-    fn strip_budget(&self) -> Option<u64> {
+    /// Free memory and disk space for the export step, read again when `FREE_REFRESH_S` have passed or the drive may
+    /// be another one. `now` is the time of the frame.
+    fn free_shown(&mut self, now: f64) -> FreeShown {
+        let target = self.target_path();
+        match &self.free_shown {
+            Some(f) if f.target == target && (0.0..FREE_REFRESH_S).contains(&(now - f.read_at)) => f.clone(),
+            _ => {
+                let f = FreeShown { read_at: now, memory: crate::sysmem::available(), disk: crate::sysmem::disk_free(&target), target };
+                self.free_shown = Some(f.clone());
+                f
+            }
+        }
+    }
+
+    /// Memory the export may use in total (strips plus photo cache) when `free` bytes are free, if known.
+    fn strip_budget(&self, free: Option<u64>) -> Option<u64> {
         // experiments: PW_EXPORT_MB=<megabytes> sets the budget by hand
         let manual = std::env::var("PW_EXPORT_MB").ok().and_then(|v| v.parse::<u64>().ok()).map(|mb| mb << 20);
-        crate::strip::budget_bytes(crate::sysmem::available(), manual, &crate::strip::StripConfig::default())
+        crate::strip::budget_bytes(free, manual, &crate::strip::StripConfig::default())
     }
 
     /// Plan of the export at the chosen size: strip height, number of strips, memory per strip.
     /// The picture is the same whatever the plan is; less memory only means more strips.
-    pub(super) fn strip_estimate(&self) -> Option<Result<crate::strip::Fit, String>> {
+    pub(super) fn strip_estimate(&self, free: Option<u64>) -> Option<Result<crate::strip::Fit, String>> {
         let cfg = crate::strip::StripConfig::default();
         let (w, h) = self.export_size();
         let levels = if self.blend_levels > 0 { self.blend_levels.min(stitch::auto_levels(w, h)) } else { stitch::auto_levels(w, h) };
-        Some(crate::strip::fit(w, h, levels, self.blend, self.strip_budget()?, &cfg))
+        Some(crate::strip::fit(w, h, levels, self.blend, self.strip_budget(free)?, &cfg))
     }
 
     /// The file format of the strip writers for the chosen output.
@@ -166,10 +193,15 @@ impl PanoApp {
         }
     }
 
-    /// (estimated file size, free space on the drive of the target) in bytes.
-    pub(super) fn disk_estimate(&self) -> (u64, Option<u64>) {
+    /// Estimated size of the file in bytes.
+    fn file_estimate(&self) -> u64 {
         let (w, h) = self.export_size();
-        (crate::strip_write::estimated_file_bytes(w, h, self.write_format()), crate::sysmem::disk_free(&self.target_path()))
+        crate::strip_write::estimated_file_bytes(w, h, self.write_format())
+    }
+
+    /// (estimated file size, free space on the drive of the target at this moment) in bytes.
+    pub(super) fn disk_estimate(&self) -> (u64, Option<u64>) {
+        (self.file_estimate(), crate::sysmem::disk_free(&self.target_path()))
     }
 
     /// The active photos as the export needs them (a copy that the worker thread owns).
@@ -242,7 +274,7 @@ impl PanoApp {
         let render_opts = stitch::RenderOptions { levels: std::env::var("PW_LEVELS").ok().and_then(|v| v.parse().ok()).unwrap_or(self.blend_levels), cubic: self.cubic_interp, prefer_detail: self.prefer_detail, seams: crate::seams::SeamConfig::for_export(self.export_opts.smart_seams) };
         let format = self.write_format();
         let cfg = crate::strip::StripConfig::default();
-        let total = self.strip_budget().unwrap_or(FALLBACK_EXPORT_BUDGET);
+        let total = self.strip_budget(crate::sysmem::available()).unwrap_or(FALLBACK_EXPORT_BUDGET);
         let (_, cache_bytes) = crate::strip::split_budget(total, &cfg);
         // The picture is made strip by strip. The strip height only follows from the memory that
         // may be used; it never changes a single pixel, so the result is the same on every computer.
@@ -372,10 +404,11 @@ impl PanoApp {
                     let (wi, hi) = self.export_size();
                     let (w, h) = (wi as f64, hi as f64);
                     ui.label(format!("{w:.0} × {h:.0} px  ({:.1} megapixels)", w * h / 1e6));
-                    match self.strip_estimate() {
+                    let shown = self.free_shown(ui.input(|i| i.time));
+                    match self.strip_estimate(shown.memory) {
                         Some(Ok(f)) => {
                             let p = f.plan;
-                            let free = crate::sysmem::available().map(|f| format!(", {:.1} GB free", crate::sysmem::gb(f))).unwrap_or_default();
+                            let free = shown.memory.map(|f| format!(", {:.1} GB free", crate::sysmem::gb(f))).unwrap_or_default();
                             let how = if p.count == 1 { "in one piece".to_string() } else { format!("in {} strips", p.count) };
                             ui.label(
                                 RichText::new(format!("Memory: about {:.1} GB {how} ({free}). The picture is the same whatever the memory.", crate::sysmem::gb(p.peak_bytes)).replace("(, ", "(").replace("( ", "("))
@@ -399,8 +432,8 @@ impl PanoApp {
                         None => {}
                     }
                     {
-                        let (bytes, disk) = self.disk_estimate();
-                        match disk {
+                        let bytes = self.file_estimate();
+                        match shown.disk {
                             Some(d) if bytes > d => {
                                 ui.label(RichText::new(format!("The file needs up to {:.1} GB, only {:.1} GB are free on the drive.", crate::sysmem::gb(bytes), crate::sysmem::gb(d))).color(BAD));
                             }

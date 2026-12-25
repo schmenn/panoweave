@@ -48,6 +48,7 @@ impl PanoApp {
             gains_gen: 0,
             preview_view: None,
             preview_dirty: false,
+            free_shown: None,
             show_outlines: false,
             frame_drag: FrameDrag::None,
             out_scale: 70.0,

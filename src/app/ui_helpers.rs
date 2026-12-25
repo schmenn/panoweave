@@ -178,12 +178,26 @@ pub(super) fn mean_luma(img: &RgbImage) -> f64 {
     img.pixels().map(|p| p[0] as f64 + p[1] as f64 + p[2] as f64).sum::<f64>() / n
 }
 
+/// The value that occurs most often; the smallest one when several occur equally often. The answer must not
+/// depend on the order of a hash map: it is asked again in every frame, and texts built on it would flicker.
 pub(super) fn most_common(v: &[usize]) -> usize {
-    let mut counts = std::collections::HashMap::new();
+    let mut counts = std::collections::BTreeMap::new();
     for x in v {
-        *counts.entry(*x).or_insert(0) += 1;
+        *counts.entry(*x).or_insert(0usize) += 1;
     }
-    counts.into_iter().max_by_key(|(_, c)| *c).map(|(k, _)| k).unwrap_or(0)
+    counts.into_iter().max_by_key(|&(k, c)| (c, std::cmp::Reverse(k))).map_or(0, |(k, _)| k)
+}
+
+/// Text and colour under a photo in the list: `in_main` = belongs to the biggest group of joined photos.
+/// A photo without any point is joined to nothing, also when no photo is joined and its "group" is the biggest.
+pub(super) fn photo_status(enabled: bool, in_main: bool, points: usize) -> (String, Color32) {
+    if !enabled {
+        ("left out".to_string(), MUTED)
+    } else if in_main && points > 0 {
+        (format!("{points} points"), GOOD)
+    } else {
+        ("no overlap found".to_string(), BAD)
+    }
 }
 
 pub(super) fn hue(i: usize) -> Color32 {
@@ -213,6 +227,26 @@ pub(super) fn dashed_rect(p: &egui::Painter, r: Rect, col: Color32) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn most_common_is_the_same_every_time_when_groups_are_equally_big() {
+        // a new hash map has a new order: the old version gave a different answer from frame to frame
+        for _ in 0..200 {
+            assert_eq!(super::most_common(&[0, 1, 2, 3]), 0);
+            assert_eq!(super::most_common(&[2, 2, 1, 1, 0]), 1);
+        }
+        assert_eq!(super::most_common(&[0, 1, 1]), 1);
+        assert_eq!(super::most_common(&[]), 0);
+    }
+
+    #[test]
+    fn a_photo_without_points_is_never_shown_as_joined() {
+        use super::super::consts::{BAD, GOOD, MUTED};
+        assert_eq!(super::photo_status(true, true, 0), ("no overlap found".to_string(), BAD));
+        assert_eq!(super::photo_status(true, false, 7), ("no overlap found".to_string(), BAD));
+        assert_eq!(super::photo_status(true, true, 7), ("7 points".to_string(), GOOD));
+        assert_eq!(super::photo_status(false, true, 7), ("left out".to_string(), MUTED));
+    }
+
     use super::*;
 
     #[test]
