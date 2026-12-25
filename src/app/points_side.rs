@@ -38,12 +38,14 @@ impl PanoApp {
         let (a, b) = (self.pe.a, self.pe.b);
         egui::Panel::right("points_side").resizable(false).exact_size(SIDE_W).show_separator_line(false).frame(island(ISLAND_GAP)).show(ui, |ui| {
             let foot = ROW_H + 2.0 * GAP_Y;
-            egui::ScrollArea::vertical().auto_shrink([false, false]).max_height((ui.available_height() - foot).max(60.0)).show(ui, |ui| {
-                self.side_all_photos(ui);
-                self.side_pair(ui, a, b);
-                self.side_selected(ui);
-                self.side_matching(ui);
-                self.side_clean_up(ui);
+            ui.allocate_ui(Vec2::new(ui.available_width(), (ui.available_height() - foot).max(60.0)), |ui| {
+                side_scroll(ui, |ui| {
+                    self.side_all_photos(ui);
+                    self.side_pair(ui, a, b);
+                    self.side_selected(ui);
+                    self.side_matching(ui);
+                    self.side_clean_up(ui);
+                });
             });
             ui.add_space(GAP_Y);
             ui.horizontal(|ui| {
@@ -205,12 +207,6 @@ impl PanoApp {
         let removed = before - self.cps.len();
         self.set_status(format!("Removed {removed} points.{} Re-align in step 3 to update.", crate::align::protected_note(kept)), MUTED);
     }
-}
-
-/// Small heading of a group of settings.
-fn group_title(ui: &mut egui::Ui, text: &str) {
-    ui.add_space(GAP);
-    ui.label(RichText::new(text).small().color(MUTED));
 }
 
 pub(super) const SKY_TIP: &str = "Marks points whose surroundings are sky or cloud in either photo (clouds move between shots). Nothing is changed until you press Remove.";

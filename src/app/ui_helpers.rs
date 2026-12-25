@@ -22,6 +22,7 @@ pub(super) fn setup_style(ctx: &egui::Context) {
         for w in [&mut v.widgets.noninteractive, &mut v.widgets.inactive, &mut v.widgets.hovered, &mut v.widgets.active, &mut v.widgets.open] {
             w.corner_radius = CornerRadius::same(RADIUS);
         }
+        v.handle_shape = egui::style::HandleShape::Circle;
         v.menu_corner_radius = CornerRadius::same(RADIUS_ISLAND);
         v.widgets.inactive.weak_bg_fill = WIDGET;
         v.widgets.hovered.weak_bg_fill = WIDGET_HOVER;
@@ -74,6 +75,61 @@ pub(super) fn setting_row(ui: &mut egui::Ui, title: &str, tip: &str, control: im
         ui.label(RichText::new(title).color(TEXT)).on_hover_text(tip);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), control);
     });
+}
+
+/// A setting with an explanation: title and small text left, control right in the middle of the row. `reserve` = width
+/// kept for the control. Without `help` it is an ordinary row.
+pub(super) fn option_row(ui: &mut egui::Ui, title: &str, help: &str, tip: &str, reserve: f32, control: impl FnOnce(&mut egui::Ui)) {
+    let full = ui.available_width();
+    let text_w = (full - reserve - GAP).max(60.0);
+    let col = if ui.is_enabled() { TEXT } else { MUTED };
+    let title = ui.painter().layout(title.to_string(), FontId::proportional(14.5), col, text_w);
+    let help = (!help.is_empty()).then(|| ui.painter().layout(help.to_string(), FontId::proportional(12.0), MUTED, text_w));
+    let text_h = title.size().y + help.as_ref().map_or(0.0, |h| h.size().y + 1.0);
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(full, text_h.max(ROW_H)), Sense::hover());
+    let mut y = rect.center().y - 0.5 * text_h;
+    let title_h = title.size().y;
+    ui.painter().galley(Pos2::new(rect.left(), y), title, col);
+    y += title_h + 1.0;
+    if let Some(h) = help {
+        ui.painter().galley(Pos2::new(rect.left(), y), h, MUTED);
+    }
+    if !tip.is_empty() {
+        let text = Rect::from_min_size(rect.min, Vec2::new(text_w, rect.height()));
+        ui.interact(text, resp.id.with("tip"), Sense::hover()).on_hover_text(tip);
+    }
+    let mut right = ui.new_child(egui::UiBuilder::new().id_salt(resp.id).max_rect(rect).layout(egui::Layout::right_to_left(egui::Align::Center)));
+    control(&mut right);
+}
+
+/// A choice between a few things, side by side in one strip. Returns true when it changed.
+pub(super) fn segments<T: PartialEq + Copy>(ui: &mut egui::Ui, value: &mut T, items: &[(T, &str)]) -> bool {
+    let mut changed = false;
+    egui::Frame::new().fill(BG).corner_radius(CornerRadius::same(RADIUS_STRIP)).inner_margin(egui::Margin::same(STRIP_PAD)).show(ui, |ui| {
+        ui.spacing_mut().item_spacing.x = f32::from(STRIP_PAD);
+        // in a row that fills from the right the last one comes first
+        let from_right = ui.layout().prefer_right_to_left();
+        for k in 0..items.len() {
+            let (v, text) = items[if from_right { items.len() - 1 - k } else { k }];
+            if ui.add(egui::Button::selectable(*value == v, text)).clicked() && *value != v {
+                *value = v;
+                changed = true;
+            }
+        }
+    });
+    changed
+}
+
+/// Small heading of a group of settings.
+pub(super) fn group_title(ui: &mut egui::Ui, text: &str) {
+    ui.add_space(GAP);
+    ui.label(RichText::new(text).small().color(MUTED));
+}
+
+/// Scrolls the settings of a side when they do not fit; the bar gets its own place beside the controls.
+pub(super) fn side_scroll(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+    ui.spacing_mut().scroll.floating_allocated_width = GAP;
+    egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, add);
 }
 
 /// On/off switch for a setting that works at once.

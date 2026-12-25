@@ -107,8 +107,8 @@ const FREE_REFRESH_S: f64 = 2.0;
 pub(super) struct FreeShown {
     read_at: f64,
     target: PathBuf,
-    memory: Option<u64>,
-    disk: Option<u64>,
+    pub(super) memory: Option<u64>,
+    pub(super) disk: Option<u64>,
 }
 
 impl PanoApp {
@@ -146,7 +146,7 @@ impl PanoApp {
 
     /// Free memory and disk space for the export step, read again when `FREE_REFRESH_S` have passed or the drive may
     /// be another one. `now` is the time of the frame.
-    fn free_shown(&mut self, now: f64) -> FreeShown {
+    pub(super) fn free_shown(&mut self, now: f64) -> FreeShown {
         let target = self.target_path();
         match &self.free_shown {
             Some(f) if f.target == target && (0.0..FREE_REFRESH_S).contains(&(now - f.read_at)) => f.clone(),
@@ -194,7 +194,7 @@ impl PanoApp {
     }
 
     /// Estimated size of the file in bytes.
-    fn file_estimate(&self) -> u64 {
+    pub(super) fn file_estimate(&self) -> u64 {
         let (w, h) = self.export_size();
         crate::strip_write::estimated_file_bytes(w, h, self.write_format())
     }
@@ -354,228 +354,6 @@ impl PanoApp {
             let _ = sampler.join();
             cache.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clear();
             JobMsg::Rendered(res)
-        });
-    }
-
-    // ----- step 5 -----
-    pub(super) fn ui_export(&mut self, ui: &mut egui::Ui) {
-        if !self.aligned {
-            ui.label(RichText::new(format!("Align the photos first (or press {IC_AUTO}  Create panorama).")).color(MUTED));
-            return;
-        }
-        if self.out_path.is_empty() {
-            self.out_path = self.default_out_path("panorama", self.out_format.ext());
-        }
-        // scrolls when the window is too low for the settings
-        egui::ScrollArea::vertical().id_salt("export_scroll").auto_shrink([false, false]).show(ui, |ui| self.ui_export_body(ui));
-    }
-
-    fn ui_export_body(&mut self, ui: &mut egui::Ui) {
-        let avail_w = ui.available_width();
-        ui.horizontal_top(|ui| {
-            ui.vertical(|ui| {
-                ui.set_width((avail_w * 0.45).max(380.0));
-                card(ui, |ui| {
-                    ui.label(RichText::new("Size").strong());
-                    let nw = self.natural_width();
-                    ui.checkbox(&mut self.export_opts.enabled, "More size and file options")
-                        .on_hover_text("Off: size from the slider below, files as before. On: choose a width in pixels and 16-bit TIFF.");
-                    if self.export_opts.enabled {
-                        ui.horizontal_wrapped(|ui| {
-                            ui.radio_value(&mut self.export_opts.size_mode, SizeMode::Percent, "Percent of full detail");
-                            ui.radio_value(&mut self.export_opts.size_mode, SizeMode::Width, "Width in pixels");
-                        });
-                    }
-                    if self.export_opts.width_mode() {
-                        ui.horizontal_wrapped(|ui| {
-                            ui.add(egui::DragValue::new(&mut self.export_opts.target_width).range(MIN_TARGET_WIDTH..=MAX_TARGET_WIDTH).suffix(" px"));
-                            for (t, v) in [("4000", 4000), ("8000", 8000), ("16000", 16000)] {
-                                if ui.button(t).clicked() {
-                                    self.export_opts.target_width = v;
-                                }
-                            }
-                        });
-                        if self.export_opts.target_width as f64 > nw * 1.001 {
-                            ui.label(RichText::new(format!("The photos only hold about {nw:.0} px in this width - a larger file is just enlarged.")).small().color(WARN));
-                        }
-                    } else {
-                        ui.add(egui::Slider::new(&mut self.out_scale, 5.0..=100.0).suffix(" %").text("of full detail"));
-                    }
-                    let (wi, hi) = self.export_size();
-                    let (w, h) = (wi as f64, hi as f64);
-                    ui.label(format!("{w:.0} × {h:.0} px  ({:.1} megapixels)", w * h / 1e6));
-                    let shown = self.free_shown(ui.input(|i| i.time));
-                    match self.strip_estimate(shown.memory) {
-                        Some(Ok(f)) => {
-                            let p = f.plan;
-                            let free = shown.memory.map(|f| format!(", {:.1} GB free", crate::sysmem::gb(f))).unwrap_or_default();
-                            let how = if p.count == 1 { "in one piece".to_string() } else { format!("in {} strips", p.count) };
-                            ui.label(
-                                RichText::new(format!("Memory: about {:.1} GB {how} ({free}). The picture is the same whatever the memory.", crate::sysmem::gb(p.peak_bytes)).replace("(, ", "(").replace("( ", "("))
-                                    .small()
-                                    .color(MUTED),
-                            );
-                            if f.levels < f.levels_wanted {
-                                ui.label(
-                                    RichText::new(format!(
-                                        "Not enough free memory for {} blend levels at this size: {} are used (the blending zones get narrower, the seams stay where they are). Choose a smaller size or close other programs for the full quality.",
-                                        f.levels_wanted, f.levels
-                                    ))
-                                    .small()
-                                    .color(WARN),
-                                );
-                            }
-                        }
-                        Some(Err(e)) => {
-                            ui.label(RichText::new(e).color(BAD));
-                        }
-                        None => {}
-                    }
-                    {
-                        let bytes = self.file_estimate();
-                        match shown.disk {
-                            Some(d) if bytes > d => {
-                                ui.label(RichText::new(format!("The file needs up to {:.1} GB, only {:.1} GB are free on the drive.", crate::sysmem::gb(bytes), crate::sysmem::gb(d))).color(BAD));
-                            }
-                            Some(d) => {
-                                ui.label(RichText::new(format!("File: up to {:.1} GB ({:.1} GB free on the drive)", crate::sysmem::gb(bytes), crate::sysmem::gb(d))).small().color(MUTED));
-                            }
-                            None => {}
-                        }
-                    }
-                    if !self.export_opts.width_mode() {
-                        ui.horizontal_wrapped(|ui| {
-                            for (t, v) in [("Small", 25.0), ("Medium", 50.0), ("Full", 100.0)] {
-                                if ui.button(t).clicked() {
-                                    self.out_scale = v;
-                                }
-                            }
-                        });
-                    }
-                    if w * h > 500e6 {
-                        ui.label(RichText::new("Very large – this takes a while and needs a lot of disk space.").small().color(WARN));
-                    }
-                });
-                ui.add_space(6.0);
-                card(ui, |ui| {
-                    ui.label(RichText::new("File").strong());
-                    ui.horizontal_wrapped(|ui| {
-                        for f in [OutFormat::Jpeg, OutFormat::Png, OutFormat::Tiff] {
-                            if ui.add(egui::Button::selectable(self.out_format == f, f.name())).clicked() {
-                                self.out_format = f;
-                                self.out_path = PathBuf::from(&self.out_path).with_extension(f.ext()).to_string_lossy().to_string();
-                            }
-                        }
-                    });
-                    if self.out_format == OutFormat::Jpeg {
-                        ui.add(egui::Slider::new(&mut self.jpeg_quality, 50..=100).text("quality"));
-                    }
-                    if self.export_opts.enabled && self.out_format == OutFormat::Tiff {
-                        ui.checkbox(&mut self.export_opts.tiff_16bit, "16 bits per colour channel (much larger file)");
-                    }
-                    ui.horizontal_wrapped(|ui| {
-                        ui.add(egui::TextEdit::singleline(&mut self.out_path).desired_width(ui.available_width() - 90.0));
-                        if ui.button("Choose…").clicked()
-                            && let Some(p) = rfd::FileDialog::new()
-                                .add_filter(self.out_format.name(), &[self.out_format.ext()])
-                                .set_file_name(format!("panorama.{}", self.out_format.ext()))
-                                .save_file()
-                            {
-                                self.out_path = p.to_string_lossy().to_string();
-                            }
-                    });
-                    // say what is written where, before it happens
-                    let target = self.target_path();
-                    if !self.out_path.trim().is_empty() && target.as_path() != Path::new(self.out_path.trim()) {
-                        ui.label(RichText::new(format!("Will be saved as {} (the extension follows the file type).", target.display())).small().color(WARN));
-                    }
-                    if target.exists() && self.last_output.as_deref() != Some(target.as_path()) {
-                        ui.label(RichText::new("A file with this name already exists – it will be replaced.").small().color(WARN));
-                    }
-                });
-                ui.add_space(6.0);
-                card(ui, |ui| {
-                    ui.label(RichText::new("Blending").strong());
-                    ui.radio_value(&mut self.blend, Blend::Smooth, "Smooth seams (recommended) – hides seams at every detail level");
-                    ui.radio_value(&mut self.blend, Blend::Feather, "Soft fade – faster, can show ghosting with moving subjects");
-                    ui.checkbox(&mut self.match_brightness, "Match brightness and colour between photos");
-                    ui.add_enabled_ui(self.match_brightness, |ui| {
-                        let r = ui.checkbox(&mut self.gainmap_cfg.enabled, "Smooth brightness correction across each photo").on_hover_text("Corrects brightness gradients, vignetting and automatic exposure inside the photos, so that no photo shows up as a lighter or darker rectangle (for example in the sky).");
-                        let l = ui
-                            .checkbox(&mut self.lens_cfg.enabled, "Lens correction (response curve + vignetting per lens)")
-                            .on_hover_text("Solves one tone curve (per colour) and one vignetting profile for every lens, from all photos taken with it. Helps when photos of two lenses or cameras differ in colour and contrast, or when the photo corners are darker.");
-                        if r.changed() || l.changed() {
-                            self.update_gains();
-                            self.preview_dirty = true;
-                        }
-                    });
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label("Seam transition (detail levels)");
-                        egui::ComboBox::from_id_salt("blend_levels")
-                            .selected_text(if self.blend_levels == 0 { "Automatic (wide, as before)".to_string() } else { format!("{} (narrow ≈ {} px)", self.blend_levels, 1usize << self.blend_levels) })
-                            .show_ui(ui, |ui| {
-                                ui.selectable_value(&mut self.blend_levels, 0, "Automatic (wide, as before)");
-                                for l in 2..=7usize {
-                                    ui.selectable_value(&mut self.blend_levels, l, format!("{} (≈ {} px)", l, 1usize << l));
-                                }
-                            });
-                    });
-                    ui.checkbox(&mut self.cubic_interp, "Sharper resampling (bicubic instead of bilinear)");
-                    if ui
-                        .checkbox(&mut self.prefer_detail, "Use the sharpest photo where photos overlap")
-                        .on_hover_text("Where photos lie on top of each other, the one with the most real detail (zoomed in or higher resolution) is used. Off: seams in the middle of the overlaps, as before.")
-                        .changed()
-                    {
-                        self.preview_dirty = true;
-                    }
-                    ui.add_enabled(self.blend == Blend::Smooth, egui::Checkbox::new(&mut self.export_opts.smart_seams, "Smart seams – steer the seams around poles, lamps and people (slower, recommended)"))
-                        .on_hover_text("Off (default): the photo with the most detail wins where photos overlap. On: the seams are searched so that they run where the photos agree, so a close object that two photos see from different sides is not cut in two. The export takes some seconds longer. Only for Smooth seams.");
-                    self.mask_button(ui);
-                    if let Some(n) = self.mask_hole_note() {
-                        ui.label(RichText::new(format!("{IC_WARN}  {n}")).color(WARN));
-                    }
-                });
-                ui.add_space(10.0);
-                let r = primary_button(ui, "Export panorama", !self.busy() && !self.gains_pending());
-                if self.gains_pending() {
-                    r.clone().on_disabled_hover_text("Brightness matching is being worked out – a moment.");
-                }
-                if r.clicked() {
-                    self.run_render();
-                }
-                if let Some(p) = self.last_output.clone() {
-                    ui.add_space(6.0);
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(RichText::new(format!("{IC_ACCEPT}  Saved: {}", p.display())).color(GOOD));
-                    });
-                    ui.horizontal_wrapped(|ui| {
-                        if ui.button("Open picture").clicked() {
-                            let _ = open::that(&p);
-                        }
-                        if ui.button("Show in folder").clicked()
-                            && let Some(d) = p.parent() {
-                                let _ = open::that(d);
-                            }
-                    });
-                }
-            });
-            ui.add_space(12.0);
-            ui.vertical(|ui| {
-                ui.label(RichText::new("Preview").strong());
-                if let Some(t) = &self.preview_tex {
-                    let w = ui.available_width();
-                    let c = self.view.crop;
-                    let asp = self.view.aspect() as f32 * ((c[1] - c[0]) / (c[3] - c[2])) as f32;
-                    let size = Vec2::new(w, w / asp);
-                    let uv = Rect::from_min_max(Pos2::new(c[0] as f32, c[2] as f32), Pos2::new(c[1] as f32, c[3] as f32));
-                    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-                    ui.painter().image(t.id(), rect, uv, Color32::WHITE);
-                } else {
-                    ui.label(RichText::new("Open step 4 once to build the preview.").color(MUTED));
-                    self.preview_dirty = true;
-                    self.request_preview(1400, false);
-                }
-            });
         });
     }
 }

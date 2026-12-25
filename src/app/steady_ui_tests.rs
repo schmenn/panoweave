@@ -74,7 +74,7 @@ fn changing_texts(app: &mut PanoApp, size: Vec2) -> Vec<String> {
     while quiet < WARM_UP {
         assert!(t0.elapsed().as_secs() < 60, "the program never came to rest in step {}", app.step.title());
         s.frame(app);
-        if app.busy() || app.preview_rx.is_some() || (app.preview_dirty && app.aligned && app.step == Step::Frame) {
+        if app.busy() || app.preview_rx.is_some() || (app.preview_dirty && app.aligned && matches!(app.step, Step::Frame | Step::Export)) {
             quiet = 0;
             std::thread::sleep(std::time::Duration::from_millis(2));
         } else {
@@ -309,4 +309,68 @@ fn secondary_windows_are_real_windows() {
         let bad: Vec<_> = t.lines().filter(|l| l.contains(call) && !l.contains(concat!("Patch", "Window", "::new("))).collect();
         assert!(bad.is_empty(), "{}: {bad:?}", f.display());
     }
+}
+
+/// In every window width the export shows the preview, its settings do not overlap and the button is in sight.
+#[test]
+fn the_export_settings_fit() {
+    let mut bad = Vec::new();
+    for w in (720..=1700).step_by(20) {
+        for (h, more) in [(600.0, false), (1300.0, true)] {
+            let mut app = app_with_photos(2);
+            (app.step, app.aligned, app.matched) = (Step::Export, true, true);
+            app.out_path = "C:/a folder with a long name/and another one with a long name/panorama.tif".into();
+            app.export_opts.enabled = more;
+            if more {
+                app.out_format = OutFormat::Tiff;
+            }
+            let ctx = egui::Context::default();
+            setup_style(&ctx);
+            let mut s = Screen { ctx, size: Vec2::new(w as f32, h), time: 0.0 };
+            for _ in 0..3 {
+                s.frame(&mut app);
+            }
+            let t = s.frame(&mut app);
+            let what = format!("{w} x {h}");
+            let find = |x: &str| t.iter().find(|y| y.0 == x).unwrap_or_else(|| panic!("{what}: {x} is missing"));
+            let (preview, size, button) = (find("Preview"), find("Size"), find("Export panorama"));
+            assert!((button.2 as f32) < 10.0 * h - 400.0, "{what}: the button is below the window");
+            assert!(size.1 - preview.1 > 2000, "{what}: no room for the preview");
+            // texts of the settings on the same height must stand beside each other
+            let mut rows: Vec<_> = t.iter().filter(|x| x.1 >= size.1 - 10 && x.2 > size.2).collect();
+            rows.sort_by_key(|x| (x.2, x.1));
+            for (i, a) in rows.iter().enumerate() {
+                for b in rows[i + 1..].iter().filter(|b| b.2 - a.2 < 100 && b.2 < button.2 - 300) {
+                    if a.1 < b.1 + b.4 && b.1 < a.1 + a.4 {
+                        bad.push(format!("{what}: {a:?} / {b:?}"));
+                    }
+                }
+            }
+            bad.extend(rows.iter().filter(|x| x.1 + x.4 > i64::from(w) * 10 - 60).map(|x| format!("{what}: outside {x:?}")));
+        }
+    }
+    assert!(bad.is_empty(), "{} overlaps:\n{}", bad.len(), bad[..bad.len().min(20)].join("\n"));
+}
+
+/// A setting that changes the picture is seen in the preview of the export at once, not only in step 4.
+#[test]
+fn the_export_preview_follows_the_settings() {
+    let mut app = app_with_photos(2);
+    (app.step, app.aligned, app.matched) = (Step::Export, true, true);
+    let ctx = egui::Context::default();
+    setup_style(&ctx);
+    let mut s = Screen { ctx, size: Vec2::new(1400.0, 900.0), time: 0.0 };
+    let t0 = Instant::now();
+    let mut wait = |app: &mut PanoApp, generation: u64| {
+        while app.preview_shown_gen <= generation {
+            assert!(t0.elapsed().as_secs() < 60, "no new preview");
+            s.frame(app);
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+    };
+    wait(&mut app, 0);
+    let first = app.preview_shown_gen;
+    app.prefer_detail = !app.prefer_detail;
+    app.preview_dirty = true; // what the switch does
+    wait(&mut app, first);
 }
