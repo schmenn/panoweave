@@ -117,7 +117,7 @@ impl PanoApp {
                         });
                     });
                 });
-                ui.checkbox(&mut self.cp_only_locked, "only protected (🔒)").on_hover_text("Protected points (key L in the point editor) are not touched by any bulk action.");
+                ui.checkbox(&mut self.cp_only_locked, format!("only protected ({IC_LOCKED})")).on_hover_text("Protected points (key L in the point editor) are not touched by any bulk action.");
                 // points on sky or cloud (masks are made on a worker thread; nothing is removed without the button)
                 ui.horizontal_wrapped(|ui| self.sky_ui(ui, true));
                 let sky_on = self.sky_cfg.enabled;
@@ -139,7 +139,7 @@ impl PanoApp {
                     ui.horizontal_wrapped(|ui| {
                         ui.label(RichText::new(format!("{same} twice on the same spot · {contra} on the same spot in one photo but not in the other")).small().color(if dups.is_empty() { MUTED } else { WARN }));
                         if ui
-                            .add_enabled(!removable.is_empty(), egui::Button::new(format!("🗑 Remove {} duplicates", removable.len())))
+                            .add_enabled(!removable.is_empty(), egui::Button::new(format!("{IC_DELETE}  Remove {} duplicates", removable.len())))
                             .on_hover_text("Removes the second point of every pair that lies on the same spot in both photos. The better point stays (placed by hand first, then the smaller error). Points placed by hand are never removed, and points that only agree in one photo are only marked.")
                             .clicked()
                         {
@@ -221,40 +221,40 @@ impl PanoApp {
                 ui.horizontal(|ui| {
                     let n_sel = self.selection_indices().len();
                     if ui
-                        .add_enabled(n_sel > 0, egui::Button::new(format!("🗑 Delete selected ({n_sel})")))
+                        .add_enabled(n_sel > 0, egui::Button::new(format!("{IC_DELETE}  Delete selected ({n_sel})")))
                         .on_hover_text("Shift+click selects a range of rows, Ctrl+click adds or removes one. Protected points are never deleted.")
                         .clicked()
                     {
                         sel_delete = true;
                     }
-                    if ui.add_enabled(!rows.is_empty(), egui::Button::new(format!("🗑 Delete all {} listed", rows.len()))).clicked() {
+                    if ui.add_enabled(!rows.is_empty(), egui::Button::new(format!("{IC_DELETE}  Delete all {} listed", rows.len()))).clicked() {
                         delete.extend(rows.iter().copied());
                     }
                     let sel_idx = self.selection_indices();
                     let (sel_locked, listed_locked) = (sel_idx.iter().filter(|&&k| self.cps[k].locked).count(), rows.iter().filter(|&&k| self.cps[k].locked).count());
                     if ui
-                        .add_enabled(sel_locked > 0, egui::Button::new(format!("🔓 Unlock selected ({sel_locked})")))
+                        .add_enabled(sel_locked > 0, egui::Button::new(format!("{IC_UNLOCKED}  Unlock selected ({sel_locked})")))
                         .on_hover_text("Takes the protection off the selected points so they can be deleted or moved. Ctrl+Z puts it back.")
                         .clicked()
                     {
                         lock_action = Some((sel_idx.clone(), false));
                     }
                     if ui
-                        .add_enabled(listed_locked > 0, egui::Button::new(format!("🔓 Unlock all listed ({listed_locked})")))
+                        .add_enabled(listed_locked > 0, egui::Button::new(format!("{IC_UNLOCKED}  Unlock all listed ({listed_locked})")))
                         .on_hover_text("Unlocks every protected point in the list (use the filter “only protected” to see just those).")
                         .clicked()
                     {
                         lock_action = Some((rows.clone(), false));
                     }
                     if ui
-                        .add_enabled(sel_idx.len() > sel_locked, egui::Button::new(format!("🔒 Protect selected ({})", sel_idx.len() - sel_locked)))
+                        .add_enabled(sel_idx.len() > sel_locked, egui::Button::new(format!("{IC_LOCKED}  Protect selected ({})", sel_idx.len() - sel_locked)))
                         .on_hover_text("Protected points are not touched by any bulk action and can't be deleted or moved until unlocked.")
                         .clicked()
                     {
                         lock_action = Some((sel_idx, true));
                     }
                     if ui
-                        .add_enabled(self.aligned, egui::Button::new("🧹 Remove outliers (mean + 2σ)"))
+                        .add_enabled(self.aligned, egui::Button::new(format!("{IC_CLEAN}  Remove outliers (mean + 2σ)")))
                         .on_hover_text("Removes points whose error is larger than average + 2 × spread, first per photo pair, then for the whole project.")
                         .clicked()
                     {
@@ -347,7 +347,7 @@ impl PanoApp {
                         let lock_rect = Rect::from_min_size(Pos2::new(rect.min.x + widths[..6].iter().sum::<f32>() + widths[6] - 26.0, rect.min.y), Vec2::new(22.0, row_h));
                         let lock_resp = ui.interact(lock_rect, resp.id.with("cp_lock"), Sense::click());
                         if c.locked || resp.hovered() || lock_resp.hovered() {
-                            let (icon, col) = if c.locked { ("🔒", ACCENT) } else { ("🔓", MUTED) };
+                            let (icon, col) = if c.locked { (IC_LOCKED, ACCENT) } else { (IC_UNLOCKED, MUTED) };
                             ui.painter().text(lock_rect.center(), Align2::CENTER_CENTER, icon, FontId::proportional(13.0), col);
                         }
                         lock_resp.clone().on_hover_text(if c.locked { "Protected: click to unlock it so it can be deleted or moved." } else { "Click to protect this point (no bulk action touches it)." });
@@ -456,7 +456,7 @@ impl PanoApp {
                             .on_hover_text("Blend and difference: brightness and contrast of photo B are matched to photo A over the common area first, so a different exposure or tone curve (e.g. wide-angle against tele camera) is not shown as a difference. Off: the plain brightness difference.")
                             .changed();
                     }
-                    if ui.button("⟲ Centre").clicked() {
+                    if ui.button(format!("{IC_LEVEL}  Centre")).clicked() {
                         self.ov_center = None;
                         redraw = true;
                     }
@@ -648,7 +648,7 @@ impl PanoApp {
                 }
                 if groups.len() > 1 {
                     ui.horizontal_wrapped(|ui| {
-                        ui.label(RichText::new(format!("⚠ Warning {} unconnected image groups found: {}", groups.len(), groups_text(&groups))).color(BAD).strong());
+                        ui.label(RichText::new(format!("{IC_WARN}  Warning {} unconnected image groups found: {}", groups.len(), groups_text(&groups))).color(BAD).strong());
                         if ui
                             .button(format!("Join photos {} and {}", groups[0][0] + 1, groups[1][0] + 1))
                             .on_hover_text("Opens the first photo of the first two groups in the point editor with the patch click mode (the original opens the same pair)")
@@ -662,7 +662,7 @@ impl PanoApp {
                 let size = Vec2::new(ui.available_width(), 330.0);
                 let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
                 let painter = ui.painter_at(rect);
-                painter.rect_filled(rect, f32::from(RADIUS_CARD), CANVAS);
+                painter.rect_filled(rect, f32::from(RADIUS), CANVAS);
                 let inner = rect.shrink(28.0);
                 // positions: from the alignment (direction of each photo's centre), else a circle
                 let main_group: Vec<usize> = groups.iter().max_by_key(|g| g.len()).cloned().unwrap_or_default();
@@ -857,7 +857,7 @@ impl PanoApp {
                 ui.add_space(6.0);
                 ui.label(RichText::new("Projects (.pwproj) keep your photos, points, alignment and framing.").small().color(MUTED));
                 ui.add_space(6.0);
-                ui.hyperlink_to("📖 Full user guide: every step, the settings and what to do when something goes wrong", GUIDE_URL);
+                ui.hyperlink_to(format!("{IC_GUIDE}  Full user guide: every step, the settings and what to do when something goes wrong"), GUIDE_URL);
             });
         });
         self.vp = vp;

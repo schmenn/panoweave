@@ -25,7 +25,7 @@ This guide explains how PanoWeave works, what each step and setting does, and wh
 ## 1. Quick start
 
 1. Start PanoWeave and drop your photos onto the window (or click **Add**).
-2. Press **✨ Create panorama** (top right). PanoWeave finds matching points, aligns the photos, chooses a projection and a crop, and takes you to step 4.
+2. Press **Create panorama** (top right). PanoWeave finds matching points, aligns the photos, chooses a projection and a crop, and takes you to step 4.
 3. Look at the preview. If it looks right, go to **Export**, choose size and file type, and press **Export panorama**.
 
 That is all for most panoramas. Everything below is for when you want more control or something goes wrong.
@@ -52,14 +52,14 @@ PanoWeave can only join what the photos allow. Most problems in the result start
 
 The step bar at the top shows where you are. A green tick means the step is done. You can go back to any step at any time; when a later step needs to be redone, the program says so ("Something changed – align again to update.").
 
-**✨ Create panorama** runs steps 2 to 4 automatically. You can always correct things afterwards and run single steps again.
+**Create panorama** runs steps 2 to 4 automatically. You can always correct things afterwards and run single steps again.
 
 ### Step 1: Photos
 
 - **Add / Add more** loads photos. JPEG, PNG, TIFF and camera RAW files are read; the EXIF rotation is respected.
 - **The photo list (left)** shows every photo with its size and, once points are found, its number of points. "no overlap found" in red means this photo has no points to the main group of photos.
 - **use** takes a photo out of the panorama without removing it. It is locked while a job runs.
-- **🗑** removes the photo from the project.
+- The **bin** removes the photo from the project.
 - **Right-click a photo** for more: photo info, show in folder, use as left/right photo in the point editor, edit or clear masks, disable, remove.
 - **Lens.** Photos with the same focal length and size share one lens. The field of view is read from the photo information (EXIF) when it is there ("fixed / from photo info"); **measure instead** lets the alignment measure it. Without EXIF data the alignment measures it anyway.
 - **Find points only** runs step 2 without aligning.
@@ -72,13 +72,13 @@ Matching points (control points) are spots that show the same thing in two photo
 
 **Finding points automatically**
 
-- **🔍 Find points in all photos again** searches all photo pairs. It replaces the automatic points; points placed by hand and protected points are kept.
+- **Find points in all photos again** searches all photo pairs. It replaces the automatic points; points placed by hand and protected points are kept.
 - **Detail:** *Fast*, *Balanced* (default) or *Thorough (difficult scenes)*: how many features per photo are looked at. Thorough is slower and helps with little texture or very different photos.
 - **Ignore sky & clouds** (on by default): clouds move between shots, so points on them pull the photos apart. Turn it off only if the sky is the only overlap.
 - **Points per pair:** how many points are kept per pair (8 to 300). More points do not make the alignment much better once each pair has a few dozen good ones.
-- **🔍 Find points for these two photos** (or *Find more points…* when the pair has points already) searches only the pair on screen. It **adds** points and never replaces or moves one: every point the pair has stays (also the automatic ones you may have checked), and a found point that lies on an existing point (closer than about 6 px in either photo) is not added a second time. The message says "N new, M already there".
+- **Find points for these two photos** (or *Find more points…* when the pair has points already) searches only the pair on screen. It **adds** points and never replaces or moves one: every point the pair has stays (also the automatic ones you may have checked), and a found point that lies on an existing point (closer than about 6 px in either photo) is not added a second time. The message says "N new, M already there".
 
-**The two photos on screen** are chosen with the drop-downs above them (or by clicking a pair in the [connection graph](#connections)). **⇄ Swap sides** swaps them. How to edit points is described in [section 4](#4-the-point-editor-in-detail).
+**The two photos on screen** are chosen with the drop-downs above them (or by clicking a pair in the [connection graph](#connections)). **Swap sides** swaps them. How to edit points is described in [section 4](#4-the-point-editor-in-detail).
 
 **Cleaning up**
 
@@ -89,7 +89,7 @@ Matching points (control points) are spots that show the same thing in two photo
 
 ### Step 3: Align
 
-**📐 Align photos** works out in which direction each photo was taken, the field of view of each lens and its distortion. The result shows the **average error** (in pixels of the original photos) and the **worst point**:
+**Align photos** works out in which direction each photo was taken, the field of view of each lens and its distortion. The result shows the **average error** (in pixels of the original photos) and the **worst point**:
 
 - below 1.5 px: excellent; below 3 px: good; above: check the points.
 - "N points removed in M passes": points that did not fit were taken out (only real points; control areas are rebuilt by the fine alignment and not counted). The check runs again each time the pair check adds points, so M can be more than 1. Undo (Ctrl+Z) brings them back.
@@ -97,16 +97,16 @@ Matching points (control points) are spots that show the same thing in two photo
 
 ![Alignment result and options](align.png)
 
-Next to **📐 Align photos**: **🔬 Patch comparison** (the patches of the fine alignment), **🖌 Masks** (the mask editor, also in the export step) and **⟲ Level the horizon**.
+Next to **Align photos**: **Patch comparison** (the patches of the fine alignment), **Masks** (the mask editor, also in the export step) and **Level the horizon**.
 
 **Options**
 
 - **Measure the lens field of view precisely** and **Correct lens distortion**: let the alignment change the lens. Leave on unless a lens is known exactly.
 - **Remove wrong matches automatically**: drops points that do not fit the others.
-- **Level the horizon automatically**: turns the panorama so that the horizon is level. **⟲ Level the horizon** does it again later.
-- **Weight of protected points** (default × 5): how much more a protected point (🔒) counts than an automatic point or control area when the photos are placed. The start position of a pair with at least 3 protected points comes from those points alone. Protected points are never treated as outliers. Set it to 1 to treat them like any other point. After aligning, the status line says how well the protected points fit ("N protected points fit to x px on average"). If some stay several pixels off, they contradict each other or the rigid camera model (a near object such as a car moves between shots: **Parallax mode**, masks and seams are the tools there, not more points).
+- **Level the horizon automatically**: turns the panorama so that the horizon is level. **Level the horizon** does it again later.
+- **Weight of protected points** (default × 5): how much more a protected point (lock) counts than an automatic point or control area when the photos are placed. The start position of a pair with at least 3 protected points comes from those points alone. Protected points are never treated as outliers. Set it to 1 to treat them like any other point. After aligning, the status line says how well the protected points fit ("N protected points fit to x px on average"). If some stay several pixels off, they contradict each other or the rigid camera model (a near object such as a car moves between shots: **Parallax mode**, masks and seams are the tools there, not more points).
 
-**Maximum accuracy (tries every way)** (optional, slow, only when you press **🔎 Try all ways**): instead of one way of placing the photos the program tries all it has - all photos together (like **Align photos**), a frame from the protected points first and the other photos attached to it, and photo by photo from a few start photos (every new photo is placed from its best link, then all photos placed so far are optimised together again, so a later photo can pull an earlier crooked one right) - each with and without the fine alignment. Every way is rated with the independent check (the one of `--accuracy`) on the **same** spots; the ranking uses the spots that every way could measure, and **Lost** counts the spots a way could not measure although another could. The table shows median, mean and worst 10 % of the remaining shift (pixels of the 1600 px working image, smaller is better), how well the protected points fit, and the time. The best way is only proposed: **Apply best** (or **Apply** on another row) takes it over, **Keep current** closes the table and leaves the alignment as it is. Settings: **Start photos** (how many photos a chain starts from; each adds two ways) and **Time budget** (no new way is begun after it; ways left out are listed with the reason). Before you start, align once and set your protected points, so "Current alignment" is in the table too. Parallax mode is not rated (the check measures the rotation model only, and it works on top of any way); a way that is identical to another one is measured once ("same result as way n"). The photos are loaded a second time for the check (3200 px), as with `--accuracy`; with little free memory it measures on the working images and says so. If a way wins by a hair, look at the protected-points column too.
+**Maximum accuracy (tries every way)** (optional, slow, only when you press **Try all ways**): instead of one way of placing the photos the program tries all it has - all photos together (like **Align photos**), a frame from the protected points first and the other photos attached to it, and photo by photo from a few start photos (every new photo is placed from its best link, then all photos placed so far are optimised together again, so a later photo can pull an earlier crooked one right) - each with and without the fine alignment. Every way is rated with the independent check (the one of `--accuracy`) on the **same** spots; the ranking uses the spots that every way could measure, and **Lost** counts the spots a way could not measure although another could. The table shows median, mean and worst 10 % of the remaining shift (pixels of the 1600 px working image, smaller is better), how well the protected points fit, and the time. The best way is only proposed: **Apply best** (or **Apply** on another row) takes it over, **Keep current** closes the table and leaves the alignment as it is. Settings: **Start photos** (how many photos a chain starts from; each adds two ways) and **Time budget** (no new way is begun after it; ways left out are listed with the reason). Before you start, align once and set your protected points, so "Current alignment" is in the table too. Parallax mode is not rated (the check measures the rotation model only, and it works on top of any way); a way that is identical to another one is measured once ("same result as way n"). The photos are loaded a second time for the check (3200 px), as with `--accuracy`; with little free memory it measures on the working images and says so. If a way wins by a hair, look at the protected-points column too.
 
 **Pair check** (on by default): after aligning, PanoWeave knows which photos overlap. Pairs that overlap but have too few points are searched again: first the normal point finder inside the overlap only, then a prediction through a third photo, then patch matching. Points the pair already has are not counted again ("n already there" in the pair's report), so a pair only counts as solved by really new points. Pairs that still have too few points are reported, nothing is made up.
 
@@ -116,7 +116,7 @@ Next to **📐 Align photos**: **🔬 Patch comparison** (the patches of the fin
 - **Add control areas in the overlaps**: adds measured patches along the seams. The rounds are judged on these areas; without them the fine alignment changes nothing (and says so).
 - **Control area placement - Where the photo has structure** (on by default): each area is put at the spot with structure in **two directions** (a corner, gravel, leaves, a texture) near its grid point, instead of on a bare grid, so areas no longer line up in rows on trees or sit on smooth asphalt. Plain cells (smooth road, wall, a single straight edge) get no area; the number is shown under the summary ("N grid cells without structure were left out") and in the log. Patches that are measured but rejected for the same reason say "too little texture" or "structure in one direction only" in the list of reasons and in the patch comparison. Off = the plain grid of earlier versions.
 - **Parallax mode** (off by default): a local correction near the seams for close objects. It is saved in the project.
-- **Record patches for this window**: keeps the measured patches for the **🔬 Patch comparison** window. Switching it off saves time and memory and does not change the result.
+- **Record patches for this window**: keeps the measured patches for the **Patch comparison** window. Switching it off saves time and memory and does not change the result.
 
 - **Count points and patches on near objects less** (on by default, step 3, above the foliage switch): an object much closer than the background (a car 3 m in front of the camera, a railing) shifts between the shots in a way a camera that only turns cannot explain, so points and patches on it pull the photos away from the background, which is what has to line up. The program finds such objects per photo pair from the matches the point finder could not explain and, after every alignment, from the points and patches that stay far off together (same direction, same place; a pair that is off as a whole is not taken for an object). Those get a smaller weight (a quarter) instead of being removed, so the background decides. Protected points and points placed by hand are never touched. After aligning, the status line says in which photo pairs near objects were found. Off = exactly as before.
 - **Count points and patches on foliage less** (on by default, step 3, above the fine alignment switches): leaves move between the shots, so points and patches on trees and bushes pull the photos apart. They are recognised by colour (green to brown), very fine irregular structure and, above all, by restless remaining errors after aligning (the neighbours of a point disagree with each other); they get a smaller weight (down to a quarter) in the alignment instead of being removed. Colour and structure alone only lower the weight a little, so a green sign, a green wall or a lawn that holds still keep their influence. Control areas are put away from foliage where the photo allows it. Protected points and points placed by hand are never touched. Off = exactly as before.
@@ -133,7 +133,7 @@ The preview shows the whole panorama.
   - *Flat (rectilinear)*: like one big photo; straight lines stay straight, but it cannot show more than about 120° and stretches the edges.
   - *Mercator*, *Little planet / stereographic*, *Fisheye*: special looks.
 - **Drag** to move the view, **Shift+drag** to tilt it, **scroll** to zoom.
-- **Crop**: drag the white frame's edges. **✂ Auto crop** finds the largest rectangle without empty edges, **No crop** shows everything, **⤢ Fit to photos** shows all photos.
+- **Crop**: drag the white frame's edges. **Auto crop** finds the largest rectangle without empty edges, **No crop** shows everything, **Fit to photos** shows all photos.
 - **Match brightness**, **Show photo borders**: preview helpers.
 
 ### Step 5: Export
@@ -154,7 +154,7 @@ The preview shows the whole panorama.
 - The brightness values are worked out in the background (after aligning, opening a project, turning the view in step 4 or changing these switches; up to about a second with the lens correction). Meanwhile the preview keeps the old brightness and **Export panorama** is greyed out for that moment.
 - **Use the sharpest photo where photos overlap**, **Sharper resampling**: detail options, on by default.
 - **Smart seams** (off by default, only with Smooth seams): searches, once for the whole panorama, where the photos agree, so close objects seen from two sides (poles, lamps, people) are not cut in two.
-- **Masks** ("🖌 Edit masks…" here, or "🖌 Masks" next to "Patch comparison" in step 3): paint where a photo must (green) or must not (red) be used, for example to keep a pole or a person whole, or to take out a boat that moved. **Red** means the spot does not exist for that photo: nothing of it gets into the panorama, also not blurred by the blending, and another photo fills it. Where **every** photo is red there is nothing left: the panorama has a hole there (transparent in PNG and TIFF, black in JPEG). The preview and "Frame & crop" show such holes, and a warning says how big they are; "Auto crop" ignores them so a small hole does not cut the panorama down. **Green** steers the seams (Smooth seams only). The editor starts with the red brush; the active tool is the filled button with a dot, so green and red are not mixed up by mistake. Note that a moving thing (a boat, a person) is usually in several photos at almost the same place: mask it red in **each** photo that shows it, otherwise the next photo shows it again ("Show seams" tells which photo wins there). "Show seams" shows which photo wins where, in a wide view under the photo. Masks are saved in the project.
+- **Masks** ("Edit masks…" here, or "Masks" next to "Patch comparison" in step 3): paint where a photo must (green) or must not (red) be used, for example to keep a pole or a person whole, or to take out a boat that moved. **Red** means the spot does not exist for that photo: nothing of it gets into the panorama, also not blurred by the blending, and another photo fills it. Where **every** photo is red there is nothing left: the panorama has a hole there (transparent in PNG and TIFF, black in JPEG). The preview and "Frame & crop" show such holes, and a warning says how big they are; "Auto crop" ignores them so a small hole does not cut the panorama down. **Green** steers the seams (Smooth seams only). The editor starts with the red brush; the active tool is the filled button with a dot, so green and red are not mixed up by mistake. Note that a moving thing (a boat, a person) is usually in several photos at almost the same place: mask it red in **each** photo that shows it, otherwise the next photo shows it again ("Show seams" tells which photo wins there). "Show seams" shows which photo wins where, in a wide view under the photo. Masks are saved in the project.
 - **Keep seams off near objects** (button in the mask editor, needs an alignment): a car or railing close to the camera shows twice or blurred where two photos are blended, because every photo sees it from a slightly different place. The program looks at the errors the alignment leaves and finds objects that are sure enough (several photo pairs agree, or many points, on a clear shift of at least 12 px; trees that only move a little are left out). For each it proposes a tight outline in every photo that shows it: a small disc round each matched point of the object, so things beside it (a van that drove away between two shots) are not inside. The outline is drawn over the photo in the editor and listed ("Near object in photos 8, 10, 14, 15, 16, 18 (about 21 px shift, 5 photo pairs, 111 points): seams will not cut through it."); nothing changes until you press **Apply**, **Cancel** drops it. Applied, the outline is an ordinary mask (violet) that you can erase or paint over; the seam finder then pays a high price for every seam edge there, so the seam runs round the object. It does not force a photo: which photo shows which part is decided as before. It works with Smooth seams (Soft fade has no seams). Pressing the button again replaces an earlier proposal; **Remove automatic masks** takes all proposed strokes away (masks you painted stay); every change is one undo step per photo.
 
 The export is made strip by strip and written straight to the file, so it works with little memory; the strip height never changes a pixel. **Cancel** stops it within about a second, and a cancelled or failed export never leaves a half-written file.
@@ -165,7 +165,7 @@ The export is made strip by strip and written straight to the file, so it works 
 
 The point editor (step 2) shows two photos side by side.
 
-**Moving around:** scroll to zoom, drag with the right mouse button (or on empty space) to move the photo, double-click to fit (**⤢ Fit**).
+**Moving around:** scroll to zoom, drag with the right mouse button (or on empty space) to move the photo, double-click to fit (**Fit**).
 
 **Select / edit** (the default tool) and its selection shapes:
 
@@ -175,19 +175,19 @@ The point editor (step 2) shows two photos side by side.
 - **Lasso**: the same lasso as in the mask editor. Drag around an area on empty space (the points inside are selected when you let go), or click corner by corner and close with a double click or Enter. Esc cancels, Ctrl+Z takes the last corner back. Shift adds, Ctrl takes out. Clicking or dragging a point itself still selects or moves it, unless a lasso is already being drawn.
 - **Brush**: click or paint to select the points under the brush (radius next to it).
 - **Delete selected** removes all selected points as one undo step.
-- **🧲 Snap selected** lets all selected points snap to the exact spot in the background (only results with at least 80 % match are taken; protected points are left alone).
+- **Snap selected** lets all selected points snap to the exact spot in the background (only results with at least 80 % match are taken; protected points are left alone).
 
-**➕ Add point:** click a distinctive spot (a corner, a sharp detail) in either photo, then the same spot in the other; the other side looks for the matching spot, and both sides behave the same whether you start left or right. **The photo you start in is the start side.** With **then find more automatically** PanoWeave grows more points around it. **If the other side snapped wrongly,** the new point stays selected: click in the photo where PanoWeave searched and that side moves to your click, as often as you like and also far from the wrong proposal (the snap only corrects within a few pixels of your click, and a weak match leaves it exactly where you clicked, so it cannot jump back). A click in the photo you started in begins the next point; you correct the start side itself by dragging it. **Alt+click** never snaps. **Esc** or **Ctrl+click** also begin the next point, but are no longer needed. Points you moved, dragged or snapped count as placed by hand.
+**Add point:** click a distinctive spot (a corner, a sharp detail) in either photo, then the same spot in the other; the other side looks for the matching spot, and both sides behave the same whether you start left or right. **The photo you start in is the start side.** With **then find more automatically** PanoWeave grows more points around it. **If the other side snapped wrongly,** the new point stays selected: click in the photo where PanoWeave searched and that side moves to your click, as often as you like and also far from the wrong proposal (the snap only corrects within a few pixels of your click, and a weak match leaves it exactly where you clicked, so it cannot jump back). A click in the photo you started in begins the next point; you correct the start side itself by dragging it. **Alt+click** never snaps. **Esc** or **Ctrl+click** also begin the next point, but are no longer needed. Points you moved, dragged or snapped count as placed by hand.
 
-**🎯 Patch click:** click roughly the same spot in both photos. PanoWeave uses the rotation and zoom of nearby points (and of the alignment) to find the exact spot, even when the photos are turned or zoomed differently, and suggests more pairs around it. Check the suggestions and press **✔ Accept** or **✖ Discard**. Nothing is added without your click.
+**Patch click:** click roughly the same spot in both photos. PanoWeave uses the rotation and zoom of nearby points (and of the alignment) to find the exact spot, even when the photos are turned or zoomed differently, and suggests more pairs around it. Check the suggestions and press **Accept** or **Discard**. Nothing is added without your click.
 
 ![Patch click with suggestions](guide/patchclick.png)
 
-**▭ Area:** for a surface with detail (a sign, a number plate, a facade, a wall with posters). Drag a rough rectangle round it in one photo, then round the same surface in the other photo (the order does not matter); the rectangle starts exactly where you press the mouse button. Each rectangle has four corner dots: pull them one by one onto the surface, so that a slanted surface (the number plate of a car seen from the side) is outlined as a slanted four-sided shape. You do not have to be exact: corners that are a bit off (up to about 15 % of the size of the area) are corrected automatically. Drag inside an area to move it, drag outside to draw it again, **Esc** clears both. A change that would make the sides cross is undone. The right mouse button still moves the photo and the wheel zooms. Then press **▶ Match the areas**: PanoWeave compares the two areas exactly (also when the photos are zoomed, turned or seen from a different angle) and proposes up to a dozen points, placed on corners with real structure (where edges in two directions meet), never on a plain surface or beside a corner. With **Show corrected area** the right area is drawn dashed green as the match corrected it. Every point shows its match score; weak ones (below 0.90) are marked yellow and not ticked. Check them and press **✔ Accept** (one undo step, the points count as hand-placed) or **✖ Discard** (nothing changes). If nothing matches, the message says why: a plain area, rectangles that do not show the same thing, or rectangles that are too far apart. Aligning again (step 3) uses the new points.
+**Area:** for a surface with detail (a sign, a number plate, a facade, a wall with posters). Drag a rough rectangle round it in one photo, then round the same surface in the other photo (the order does not matter); the rectangle starts exactly where you press the mouse button. Each rectangle has four corner dots: pull them one by one onto the surface, so that a slanted surface (the number plate of a car seen from the side) is outlined as a slanted four-sided shape. You do not have to be exact: corners that are a bit off (up to about 15 % of the size of the area) are corrected automatically. Drag inside an area to move it, drag outside to draw it again, **Esc** clears both. A change that would make the sides cross is undone. The right mouse button still moves the photo and the wheel zooms. Then press **▶ Match the areas**: PanoWeave compares the two areas exactly (also when the photos are zoomed, turned or seen from a different angle) and proposes up to a dozen points, placed on corners with real structure (where edges in two directions meet), never on a plain surface or beside a corner. With **Show corrected area** the right area is drawn dashed green as the match corrected it. Every point shows its match score; weak ones (below 0.90) are marked yellow and not ticked. Check them and press **Accept** (one undo step, the points count as hand-placed) or **Discard** (nothing changes). If nothing matches, the message says why: a plain area, rectangles that do not show the same thing, or rectangles that are too far apart. Aligning again (step 3) uses the new points.
 
 ![Area with suggestions](guide/area.png)
 
-**🔒 Protect** (key **L**): a protected point is never removed or moved by any automatic or bulk action (clean up, delete all in a pair, outlier removal, duplicate removal, a new search, the fine alignment). Single delete and drag are refused until you unprotect it.
+**Protect** (key **L**): a protected point is never removed or moved by any automatic or bulk action (clean up, delete all in a pair, outlier removal, duplicate removal, a new search, the fine alignment). Single delete and drag are refused until you unprotect it.
 
 **Undo / Redo** (Ctrl+Z / Ctrl+Y) work for every change of the points, also from the other windows.
 
@@ -229,7 +229,7 @@ The **Exposure blend** mode (top of the window) merges photos of the same view t
 
 ## 7. Projects
 
-**💾 Save project** writes a `.pwproj` file with the photos (as paths), lenses, points, alignment, framing, masks and the parallax correction. **Open project** loads it again.
+**Save project** writes a `.pwproj` file with the photos (as paths), lenses, points, alignment, framing, masks and the parallax correction. **Open project** loads it again.
 
 - The photos are not copied into the project; keep them where they are. If photos are missing when a project is opened, the others keep their points and alignment, the status line names the missing files, and the next save asks for a new file name so the complete project is not overwritten.
 - Sample photos (from "Try it with sample photos") are saved next to the project when it is saved.
@@ -318,7 +318,7 @@ Shortcuts do nothing while a text or number field has the keyboard focus (there 
 | Key / action | What it does |
 |---|---|
 | Scroll | Zoom at the mouse position |
-| Double-click | Fit the photo into its half (same as **⤢ Fit**) |
+| Double-click | Fit the photo into its half (same as **Fit**) |
 | Drag on empty space | Move the photo (with **Select / edit** set to Click) |
 | Right-button drag | Move the photo, also while Rectangle, Lasso or Brush is chosen |
 | Click a point | Select it; the partner in the other photo is centred when that half is zoomed in |

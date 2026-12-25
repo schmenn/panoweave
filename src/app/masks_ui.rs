@@ -66,7 +66,7 @@ impl PanoApp {
     pub(super) fn mask_button(&mut self, ui: &mut egui::Ui) {
         let smooth = self.blend == Blend::Smooth;
         ui.horizontal_wrapped(|ui| {
-            let b = ui.button("🖌  Edit masks…").on_hover_text("Paint where a photo must (green) or must not (red) be used, for example to keep a pole or a person whole or to take a passing boat out.");
+            let b = ui.button(format!("{IC_BRUSH}  Edit masks…")).on_hover_text("Paint where a photo must (green) or must not (red) be used, for example to keep a pole or a person whole or to take a passing boat out.");
             if b.clicked() {
                 self.mk.open = true;
             }
@@ -137,9 +137,9 @@ impl PanoApp {
                 let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 56.0), Sense::click());
                 let sel = i == self.mk.sel;
                 let fill = if sel { ACCENT_SOFT } else if resp.hovered() { CARD_HOVER } else { PANEL };
-                ui.painter().rect_filled(rect, f32::from(RADIUS_CARD), fill);
+                ui.painter().rect_filled(rect, f32::from(RADIUS), fill);
                 if sel {
-                    ui.painter().rect_stroke(rect, f32::from(RADIUS_CARD), Stroke::new(1.5, ACCENT), StrokeKind::Inside);
+                    ui.painter().rect_stroke(rect, f32::from(RADIUS), Stroke::new(1.5, ACCENT), StrokeKind::Inside);
                 }
                 let ts = p.thumb.resolution_vec2();
                 let tw = 64.0f32.min(50.0 * ts.x / ts.y);
@@ -150,7 +150,7 @@ impl PanoApp {
                     .paint_at(ui, tr);
                 let tx = rect.min.x + 72.0;
                 ui.painter().text(Pos2::new(tx, rect.min.y + 8.0), Align2::LEFT_TOP, format!("{}. {}", i + 1, p.name), FontId::proportional(12.5), Color32::WHITE);
-                let (t, c) = if p.mask.any() { ("● has a mask", MASK_GREEN) } else { ("no mask", MUTED) };
+                let (t, c) = if p.mask.any() { (format!("{IC_DOT}  has a mask"), MASK_GREEN) } else { ("no mask".to_string(), MUTED) };
                 ui.painter().text(Pos2::new(tx, rect.min.y + 30.0), Align2::LEFT_TOP, t, FontId::proportional(11.5), c);
                 if resp.clicked() {
                     pick = Some(i);
@@ -170,7 +170,7 @@ impl PanoApp {
                 // the active tool is filled with its own colour, so green and red cannot be mixed up
                 let active = self.mk.tool.tool == t;
                 let b = if active {
-                    egui::Button::new(RichText::new(format!("● {}", t.label())).strong().color(Color32::WHITE)).fill(tool_color(t).gamma_multiply(0.55))
+                    egui::Button::new(RichText::new(format!("{IC_DOT}  {}", t.label())).strong().color(Color32::WHITE)).fill(tool_color(t).gamma_multiply(0.55))
                 } else {
                     egui::Button::new(RichText::new(t.label()).color(tool_color(t))).frame(false)
                 };
@@ -185,16 +185,16 @@ impl PanoApp {
             ui.add(egui::Slider::new(&mut self.mk.tool.radius, MIN_BRUSH..=MAX_BRUSH).logarithmic(true).fixed_decimals(3).text("Brush size"))
                 .on_hover_text("Fraction of the long side of the photo. Also the size of the eraser.");
             let (w, h) = (self.photos[sel].w as usize, self.photos[sel].h as usize);
-            if ui.add_enabled(self.photos[sel].mask.can_undo(), egui::Button::new("↶ Undo")).on_hover_text("Ctrl+Z").clicked() {
+            if ui.add_enabled(self.photos[sel].mask.can_undo(), egui::Button::new(format!("{IC_UNDO}  Undo"))).on_hover_text("Ctrl+Z").clicked() {
                 self.photos[sel].mask.undo(w, h);
             }
-            if ui.add_enabled(self.photos[sel].mask.can_redo(), egui::Button::new("↷ Redo")).on_hover_text("Ctrl+Y or Ctrl+Shift+Z").clicked() {
+            if ui.add_enabled(self.photos[sel].mask.can_redo(), egui::Button::new(format!("{IC_REDO}  Redo"))).on_hover_text("Ctrl+Y or Ctrl+Shift+Z").clicked() {
                 self.photos[sel].mask.redo(w, h);
             }
             if ui.add_enabled(!self.photos[sel].mask.strokes.is_empty(), egui::Button::new("Clear this photo")).clicked() {
                 self.photos[sel].mask.clear(w, h);
             }
-            if ui.button("⤢ Fit").on_hover_text("Show the whole photo").clicked() {
+            if ui.button(format!("{IC_FIT}  Fit")).on_hover_text("Show the whole photo").clicked() {
                 self.mk.view.key = 0;
             }
             ui.checkbox(&mut self.mk.hide_mask, "Hide mask");

@@ -9,6 +9,7 @@ mod demo;
 mod export;
 mod exposure;
 mod frame;
+pub(crate) mod icons;
 pub(crate) mod history;
 mod jobs;
 mod masks_canvas;
@@ -47,7 +48,7 @@ pub use self::types::PanoApp;
 pub(crate) use self::consts::RADIUS;
 /// The colours of the UI, also for the patch window outside `app`.
 pub(crate) use self::consts as palette;
-use self::{connections::*, consts::*, export::*, points_panes::*, types::*, ui_helpers::*};
+use self::{connections::*, consts::*, export::*, icons::*, points_panes::*, types::*, ui_helpers::*};
 
 use crate::align::{ControlPoint, Lens};
 use crate::engine::{self, AlignResult, AlignSettings, LoadedPhoto, MatchResult, MatchSettings, Source};
@@ -73,6 +74,11 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 impl eframe::App for PanoApp {
+    /// The window background shows between the islands.
+    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
+        BG.to_normalized_gamma_f32()
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.poll(&ctx);
@@ -85,9 +91,8 @@ impl eframe::App for PanoApp {
         self.status_bar(ui);
         match self.mode {
             Mode::Panorama => {
-                self.step_bar(ui);
                 self.photo_list(ui);
-                egui::CentralPanel::default().frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin::same(14))).show(ui, |ui| match self.step {
+                egui::CentralPanel::default().frame(island(ISLAND_GAP)).show(ui, |ui| match self.step {
                     Step::Photos => self.ui_photos(ui),
                     Step::Points => self.ui_points(ui),
                     Step::Align => self.ui_align(ui),

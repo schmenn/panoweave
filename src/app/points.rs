@@ -106,7 +106,7 @@ impl PanoApp {
     /// Toolbar row for all photos: find points, detail, sky filter.
     fn points_toolbar_all(&mut self, ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
-            if primary_button(ui, if self.matched { "🔍  Find points in all photos again" } else { "🔍  Find points in all photos" }, !self.busy()).clicked() {
+            if primary_button(ui, if self.matched { format!("{IC_FIND}  Find points in all photos again") } else { format!("{IC_FIND}  Find points in all photos") }, !self.busy()).clicked() {
                 self.run_match(false);
             }
             ui.label("Detail:");
@@ -137,7 +137,7 @@ impl PanoApp {
     fn points_toolbar_pair(&mut self, ui: &mut egui::Ui, a: usize, b: usize) {
         let (cnt_ab, _, _) = self.pair_stats(a, b);
         ui.horizontal_wrapped(|ui| {
-            let label = if cnt_ab == 0 { "🔍  Find points for these two photos" } else { "🔍  Find more points for these two photos" };
+            let label = if cnt_ab == 0 { format!("{IC_FIND}  Find points for these two photos") } else { format!("{IC_FIND}  Find more points for these two photos") };
             if primary_button(ui, label, !self.busy())
                 .on_hover_text("Searches only this pair. Without points it works fully automatically (also for photos with different zoom). With your points it starts from them and fills the overlap.")
                 .clicked()
@@ -149,7 +149,7 @@ impl PanoApp {
         ui.horizontal_wrapped(|ui| {
             let selecting = self.pe.tool == PointTool::Edit || self.pe.tool.is_select();
             if ui
-                .add(egui::Button::selectable(selecting, "↖ Select / edit"))
+                .add(egui::Button::selectable(selecting, format!("{IC_SELECT}  Select / edit")))
                 .on_hover_text("Click a point to select it, drag it to move it, Delete removes it. Dragging empty space moves the photo, the wheel zooms.")
                 .clicked()
             {
@@ -160,10 +160,10 @@ impl PanoApp {
             // the selection shapes belong to Select / edit: shown right after it, only while it is on
             if selecting {
                 for (tool, text, tip) in [
-                    (PointTool::Edit, "Click", "Click a point to select it (Shift/Ctrl+click adds or takes it out), drag it to move it."),
-                    (PointTool::SelectRect, "▭ Rectangle", "Drag a rectangle on empty space to select the points inside. Shift adds to the selection, Ctrl takes points out. Points can still be dragged."),
-                    (PointTool::SelectLasso, "➰ Lasso", select_shapes::LASSO_TIP),
-                    (PointTool::SelectBrush, "🖌 Brush", "Click or paint over points to select them. Ctrl takes points out again."),
+                    (PointTool::Edit, "Click".to_string(), "Click a point to select it (Shift/Ctrl+click adds or takes it out), drag it to move it."),
+                    (PointTool::SelectRect, format!("{IC_RECT}  Rectangle"), "Drag a rectangle on empty space to select the points inside. Shift adds to the selection, Ctrl takes points out. Points can still be dragged."),
+                    (PointTool::SelectLasso, format!("{IC_LASSO}  Lasso"), select_shapes::LASSO_TIP),
+                    (PointTool::SelectBrush, format!("{IC_BRUSH}  Brush"), "Click or paint over points to select them. Ctrl takes points out again."),
                 ] {
                     if ui.add(egui::Button::selectable(self.pe.tool == tool, text)).on_hover_text(tip).clicked() {
                         self.pe.tool = tool;
@@ -180,7 +180,7 @@ impl PanoApp {
             }
             ui.separator();
             let adding = self.pe.tool == PointTool::Add;
-            let add_txt = if adding { "✔ Done adding" } else { "➕ Add point" };
+            let add_txt = if adding { format!("{IC_ACCEPT}  Done adding") } else { format!("{IC_ADD}  Add point") };
             if ui
                 .add(egui::Button::selectable(adding, add_txt))
                 .on_hover_text("Click a spot in one photo, then the same spot in the other. Points snap to the exact spot automatically.")
@@ -193,7 +193,7 @@ impl PanoApp {
                 ui.checkbox(&mut self.auto_grow, "then find more automatically");
             }
             if ui
-                .add(egui::Button::selectable(self.pe.tool == PointTool::PatchClick, "🎯 Patch click"))
+                .add(egui::Button::selectable(self.pe.tool == PointTool::PatchClick, format!("{IC_PATCH}  Patch click")))
                 .on_hover_text("Click roughly the same spot left and right: the spot is refined by patch matching (also with different zoom) and more matching patches around it are proposed.")
                 .clicked()
             {
@@ -201,13 +201,13 @@ impl PanoApp {
                 self.pe.pending = None;
             }
             self.area_tool_button(ui);
-            if ui.add_enabled(self.undo.can_undo(), egui::Button::new("↶ Undo")).on_hover_text(self.undo.undo_label().map(|w| format!("Undo {w} (Ctrl+Z)")).unwrap_or_default()).clicked() {
+            if ui.add_enabled(self.undo.can_undo(), egui::Button::new(format!("{IC_UNDO}  Undo"))).on_hover_text(self.undo.undo_label().map(|w| format!("Undo {w} (Ctrl+Z)")).unwrap_or_default()).clicked() {
                 self.undo_last();
             }
-            if ui.add_enabled(self.undo.can_redo(), egui::Button::new("↷ Redo")).on_hover_text(self.undo.redo_label().map(|w| format!("Redo {w} (Ctrl+Y)")).unwrap_or_default()).clicked() {
+            if ui.add_enabled(self.undo.can_redo(), egui::Button::new(format!("{IC_REDO}  Redo"))).on_hover_text(self.undo.redo_label().map(|w| format!("Redo {w} (Ctrl+Y)")).unwrap_or_default()).clicked() {
                 self.redo_last();
             }
-            if ui.button("🕸 Connections").on_hover_text("Which photos are joined by points, which overlapping pairs have too few").clicked() {
+            if ui.button(format!("{IC_CONNECT}  Connections")).on_hover_text("Which photos are joined by points, which overlapping pairs have too few").clicked() {
                 self.show_graph = !self.show_graph;
             }
         });
@@ -223,7 +223,7 @@ impl PanoApp {
         // Row 4: actions on points and views.
         ui.horizontal_wrapped(|ui| {
             let n_sel = self.selection_indices().len();
-            let del_txt = if n_sel > 1 { format!("🗑 Delete selected ({n_sel})") } else { "🗑 Delete point".to_string() };
+            let del_txt = if n_sel > 1 { format!("{IC_DELETE}  Delete selected ({n_sel})") } else { format!("{IC_DELETE}  Delete point") };
             if ui
                 .add_enabled(n_sel > 0, egui::Button::new(del_txt))
                 .on_hover_text("Shift/Ctrl+click adds points to the selection. Protected points are never deleted.")
@@ -232,7 +232,7 @@ impl PanoApp {
                 self.delete_selected();
             }
             if ui
-                .add_enabled(n_sel > 0 && !self.busy(), egui::Button::new(format!("🧲 Snap selected ({n_sel})")))
+                .add_enabled(n_sel > 0 && !self.busy(), egui::Button::new(format!("{IC_SNAP}  Snap selected ({n_sel})")))
                 .on_hover_text("Refine the selected points like after dragging one: the right photo's side is searched again (match >= 80 %), the left one stays. Protected points are skipped. Runs in the background, one undo step.")
                 .clicked()
             {
@@ -240,7 +240,7 @@ impl PanoApp {
             }
             let sel_locked = self.pe.selected.and_then(|k| self.cps.get(k)).map(|c| c.locked);
             if ui
-                .add_enabled(sel_locked.is_some(), egui::Button::selectable(sel_locked == Some(true), "🔒 Protect"))
+                .add_enabled(sel_locked.is_some(), egui::Button::selectable(sel_locked == Some(true), format!("{IC_LOCKED}  Protect")))
                 .on_hover_text("Protect the selected point (L): no bulk action deletes or changes it, and it can't be deleted or moved until unlocked.")
                 .clicked()
             {
@@ -257,13 +257,13 @@ impl PanoApp {
                     self.set_status(format!("Deleted {n} points.{}", crate::align::protected_note(kept)), MUTED);
                 }
             }
-            if ui.button("🔍 Check overlap").on_hover_text("Lay the two photos over each other: blend, difference, checkerboard, shift arrows").clicked() {
+            if ui.button(format!("{IC_FIND}  Check overlap")).on_hover_text("Lay the two photos over each other: blend, difference, checkerboard, shift arrows").clicked() {
                 self.show_overlap = !self.show_overlap;
             }
-            if ui.button("📋 All points (F3)").on_hover_text("List of all control points, sortable by accuracy").clicked() {
+            if ui.button(format!("{IC_LIST}  All points (F3)")).on_hover_text("List of all control points, sortable by accuracy").clicked() {
                 self.show_cp_list = !self.show_cp_list;
             }
-            if ui.button("⇄ Swap sides").clicked() {
+            if ui.button(format!("{IC_SWAP}  Swap sides")).clicked() {
                 self.pe.a = b;
                 self.pe.b = a;
                 self.pe.views.swap(0, 1);

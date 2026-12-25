@@ -2,10 +2,14 @@ use super::*;
 
 pub(super) fn setup_style(ctx: &egui::Context) {
     ctx.set_theme(egui::Theme::Dark);
+    let mut fonts = egui::FontDefinitions::default();
+    egui_phosphor::add_to_fonts(&mut fonts, egui_phosphor::Variant::Regular);
+    ctx.set_fonts(fonts);
     ctx.all_styles_mut(|s| {
         s.spacing.item_spacing = Vec2::new(GAP, GAP_Y);
         s.spacing.button_padding = Vec2::new(10.0, 5.0);
         s.spacing.interact_size.y = ROW_H;
+        s.spacing.icon_width = 16.0;
         let v = &mut s.visuals;
         v.panel_fill = PANEL;
         v.window_fill = CARD;
@@ -18,7 +22,7 @@ pub(super) fn setup_style(ctx: &egui::Context) {
         for w in [&mut v.widgets.noninteractive, &mut v.widgets.inactive, &mut v.widgets.hovered, &mut v.widgets.active, &mut v.widgets.open] {
             w.corner_radius = CornerRadius::same(RADIUS);
         }
-        v.menu_corner_radius = CornerRadius::same(RADIUS_CARD);
+        v.menu_corner_radius = CornerRadius::same(RADIUS_ISLAND);
         v.widgets.inactive.weak_bg_fill = WIDGET;
         v.widgets.hovered.weak_bg_fill = WIDGET_HOVER;
         v.widgets.active.weak_bg_fill = ACCENT_DARK;
@@ -27,7 +31,7 @@ pub(super) fn setup_style(ctx: &egui::Context) {
         for w in [&mut v.widgets.hovered, &mut v.widgets.active, &mut v.widgets.open] {
             w.bg_stroke = Stroke::NONE;
         }
-        v.window_corner_radius = CornerRadius::same(RADIUS_CARD);
+        v.window_corner_radius = CornerRadius::same(RADIUS_ISLAND);
         s.text_styles.insert(egui::TextStyle::Body, FontId::proportional(14.5));
         s.text_styles.insert(egui::TextStyle::Button, FontId::proportional(14.5));
         s.text_styles.insert(egui::TextStyle::Heading, FontId::proportional(21.0));
@@ -39,7 +43,7 @@ pub(super) fn color_image(img: &RgbImage) -> egui::ColorImage {
     egui::ColorImage::from_rgb([img.width() as usize, img.height() as usize], img.as_raw())
 }
 
-pub(super) fn primary_button(ui: &mut egui::Ui, text: &str, enabled: bool) -> egui::Response {
+pub(super) fn primary_button(ui: &mut egui::Ui, text: impl Into<String>, enabled: bool) -> egui::Response {
     ui.add_enabled(
         enabled,
         egui::Button::new(RichText::new(text).color(Color32::WHITE).strong().size(BIG_FONT))
@@ -64,10 +68,20 @@ pub(super) fn tiles_per_row(avail: f32, tile: f32, gap: f32) -> usize {
     (((avail + gap) / (tile + gap)).floor() as usize).max(1)
 }
 
+/// Frame of an island: a panel that lies on the window background with a gap around it. `right` = gap on its right
+/// side (0 when another island follows there, which brings its own gap).
+pub(super) fn island(right: i8) -> egui::Frame {
+    egui::Frame::new()
+        .fill(PANEL)
+        .corner_radius(CornerRadius::same(RADIUS_ISLAND))
+        .inner_margin(egui::Margin::same(ISLAND_MARGIN))
+        .outer_margin(egui::Margin { left: ISLAND_GAP, right, top: 0, bottom: 0 })
+}
+
 pub(super) fn card<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     egui::Frame::new()
         .fill(CARD)
-        .corner_radius(CornerRadius::same(RADIUS_CARD))
+        .corner_radius(CornerRadius::same(RADIUS))
         .inner_margin(egui::Margin::same(CARD_MARGIN))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -227,6 +241,24 @@ pub(super) fn dashed_rect(p: &egui::Painter, r: Rect, col: Color32) {
 
 #[cfg(test)]
 mod tests {
+    /// Icons come from `icons.rs` (one colour); a coloured emoji written into a text fails here.
+    #[test]
+    fn no_emoji_in_the_ui() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut files: Vec<_> = std::fs::read_dir(root.join("app")).unwrap().map(|e| e.unwrap().path()).collect();
+        files.extend(["patch_window.rs", "patch_viz.rs", "sky_points.rs"].map(|f| root.join(f)));
+        let mut bad = Vec::new();
+        for f in files.iter().filter(|f| f.extension().is_some_and(|e| e == "rs")) {
+            for (n, line) in std::fs::read_to_string(f).unwrap().lines().enumerate() {
+                // U+2715 stands for the cross that the patch pictures draw
+                if line.chars().any(|c| matches!(u32::from(c), 0x1F000..=0x1FAFF | 0x2600..=0x2714 | 0x2716..=0x27BF)) {
+                    bad.push(format!("{}:{}: {}", f.file_name().unwrap().to_string_lossy(), n + 1, line.trim()));
+                }
+            }
+        }
+        assert!(bad.is_empty(), "use a constant of icons.rs instead of:\n{}", bad.join("\n"));
+    }
+
     #[test]
     fn most_common_is_the_same_every_time_when_groups_are_equally_big() {
         // a new hash map has a new order: the old version gave a different answer from frame to frame
@@ -271,11 +303,11 @@ mod tests {
         ] {
             assert_eq!(r, want, "widget state {name}");
         }
-        assert_eq!(st.visuals.window_corner_radius, CornerRadius::same(RADIUS_CARD));
-        assert_eq!(st.visuals.menu_corner_radius, CornerRadius::same(RADIUS_CARD));
+        assert_eq!(st.visuals.window_corner_radius, CornerRadius::same(RADIUS_ISLAND));
+        assert_eq!(st.visuals.menu_corner_radius, CornerRadius::same(RADIUS_ISLAND));
         assert_eq!(st.spacing.item_spacing, Vec2::new(GAP, GAP_Y));
         assert_eq!(st.spacing.interact_size.y, ROW_H);
-        const { assert!(RADIUS < RADIUS_CARD && BIG_H > ROW_H) };
+        const { assert!(BIG_H > ROW_H) };
     }
 
     /// The arguments of the call that starts at `open` (the index just after its `(`), split at top-level commas.
@@ -298,7 +330,7 @@ mod tests {
         out
     }
 
-    /// Every corner radius in the UI code comes from `RADIUS`, `RADIUS_CARD` or `RADIUS_CANVAS`; a number written
+    /// Every corner radius in the UI code comes from the `RADIUS…` constants; a number written
     /// into a painter call (other than 0) is what made the corners uneven before.
     #[test]
     fn no_hand_written_corner_radius_in_the_ui() {
@@ -323,7 +355,7 @@ mod tests {
                 }
             }
         }
-        assert!(bad.is_empty(), "use RADIUS / RADIUS_CARD / RADIUS_CANVAS instead of:
+        assert!(bad.is_empty(), "use a RADIUS… constant of consts.rs instead of:
 {}", bad.join("
 "));
     }

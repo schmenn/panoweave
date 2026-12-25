@@ -127,7 +127,7 @@ impl PanoApp {
         let r = foliage::removable(&self.cps, &found, self.fine_cfg.foliage.include_manual);
         ui.label(RichText::new(format!("{} points on foliage", found.len())).small().color(if found.is_empty() { MUTED } else { WARN }));
         ui.checkbox(&mut self.fine_cfg.foliage.include_manual, "include points placed by hand")
-            .on_hover_text("Also remove points you placed by hand. Protected points (🔒) always stay.");
+            .on_hover_text(format!("Also remove points you placed by hand. Protected points ({IC_LOCKED}) always stay."));
         if ui
             .add_enabled(!r.remove.is_empty() && !self.busy(), egui::Button::new(crate::sky_points::button_text(&r)))
             .on_hover_text("Removes the points on foliage (one undo step). Protected points stay; points placed by hand only with \"include points placed by hand\".")

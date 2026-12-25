@@ -360,7 +360,7 @@ impl PanoApp {
     // ----- step 5 -----
     pub(super) fn ui_export(&mut self, ui: &mut egui::Ui) {
         if !self.aligned {
-            ui.label(RichText::new("Align the photos first (or press ✨ Create panorama).").color(MUTED));
+            ui.label(RichText::new(format!("Align the photos first (or press {IC_AUTO}  Create panorama).")).color(MUTED));
             return;
         }
         if self.out_path.is_empty() {
@@ -532,7 +532,7 @@ impl PanoApp {
                         .on_hover_text("Off (default): the photo with the most detail wins where photos overlap. On: the seams are searched so that they run where the photos agree, so a close object that two photos see from different sides is not cut in two. The export takes some seconds longer. Only for Smooth seams.");
                     self.mask_button(ui);
                     if let Some(n) = self.mask_hole_note() {
-                        ui.label(RichText::new(format!("⚠ {n}")).color(WARN));
+                        ui.label(RichText::new(format!("{IC_WARN}  {n}")).color(WARN));
                     }
                 });
                 ui.add_space(10.0);
@@ -546,7 +546,7 @@ impl PanoApp {
                 if let Some(p) = self.last_output.clone() {
                     ui.add_space(6.0);
                     ui.horizontal_wrapped(|ui| {
-                        ui.label(RichText::new(format!("✔ Saved: {}", p.display())).color(GOOD));
+                        ui.label(RichText::new(format!("{IC_ACCEPT}  Saved: {}", p.display())).color(GOOD));
                     });
                     ui.horizontal_wrapped(|ui| {
                         if ui.button("Open picture").clicked() {

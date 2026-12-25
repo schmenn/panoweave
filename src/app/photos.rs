@@ -334,12 +334,13 @@ impl PanoApp {
         egui::Panel::left("photos")
             .resizable(true)
             .default_size(250.0)
-            .frame(egui::Frame::new().fill(PANEL).inner_margin(egui::Margin::same(10)))
+            .show_separator_line(false)
+            .frame(island(0))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("Your photos").strong().size(16.0));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.add_enabled(!self.busy(), egui::Button::new("➕ Add")).clicked() {
+                        if ui.add_enabled(!self.busy(), egui::Button::new(format!("{IC_ADD}  Add"))).clicked() {
                             self.pick_photos();
                         }
                     });
@@ -364,7 +365,7 @@ impl PanoApp {
                         ui.add_space(30.0);
                         ui.vertical_centered(|ui| {
                             ui.label(RichText::new("No photos yet").color(MUTED));
-                            ui.label(RichText::new("Drop photos onto the window\nor press ➕ Add").color(MUTED).small());
+                            ui.label(RichText::new(format!("Drop photos onto the window\nor press {IC_ADD}  Add")).color(MUTED).small());
                         });
                     }
                     let busy = self.busy();
@@ -376,7 +377,7 @@ impl PanoApp {
                         let highlight = self.step == Step::Points && (self.pe.a == i || self.pe.b == i);
                         egui::Frame::new()
                             .fill(if highlight { ACCENT_SOFT } else { CARD })
-                            .corner_radius(CornerRadius::same(RADIUS_CARD))
+                            .corner_radius(CornerRadius::same(RADIUS))
                             .inner_margin(egui::Margin::same(TILE_MARGIN))
                             .show(ui, |ui| {
                                 ui.set_width(ui.available_width());
@@ -393,7 +394,7 @@ impl PanoApp {
                                         menu_resp.push((i, ui.add(egui::Label::new(RichText::new(format!("{}. {}", i + 1, p.name)).strong().color(Color32::WHITE)).sense(Sense::click()))));
                                         ui.label(RichText::new(format!("{} × {}", p.w, p.h)).small().color(MUTED));
                                         if menu_state.has_mask {
-                                            ui.label(RichText::new("🖌 has masks").small().color(MASK_GREEN));
+                                            ui.label(RichText::new(format!("{IC_BRUSH}  has masks")).small().color(MASK_GREEN));
                                         }
                                         if self.matched {
                                             let (t, c) = photo_status(p.enabled, in_main, pts);
@@ -408,7 +409,7 @@ impl PanoApp {
                                             {
                                                 toggled = true;
                                             }
-                                            if ui.small_button("🗑").on_hover_text("Remove this photo").clicked() {
+                                            if ui.small_button(IC_DELETE).on_hover_text("Remove this photo").clicked() {
                                                 remove = Some(i);
                                             }
                                         });
@@ -454,7 +455,7 @@ impl PanoApp {
                 let (rect, resp) = ui.allocate_exact_size(Vec2::new(avail.x.min(720.0), 300.0), Sense::click());
                 let p = ui.painter();
                 let hovered = resp.hovered() || ui.ctx().input(|i| !i.raw.hovered_files.is_empty());
-                p.rect_filled(rect, f32::from(RADIUS_CARD), if hovered { ACCENT_SOFT } else { FAINT });
+                p.rect_filled(rect, f32::from(RADIUS), if hovered { ACCENT_SOFT } else { FAINT });
                 dashed_rect(p, rect.shrink(6.0), if hovered { ACCENT } else { BORDER_STRONG });
                 // illustration: three overlapping frames
                 let c = rect.center() - Vec2::new(0.0, 60.0);
@@ -485,10 +486,10 @@ impl PanoApp {
                 ui.horizontal_wrapped(|ui| {
                     let w = 2.0 * 230.0 + GAP;
                     ui.add_space((ui.available_width() - w).max(0.0) / 2.0);
-                    if ui.add_enabled(!self.busy(), egui::Button::new(RichText::new("🖼  Try it with sample photos").size(BIG_FONT)).min_size(Vec2::new(230.0, BIG_H))).clicked() {
+                    if ui.add_enabled(!self.busy(), egui::Button::new(RichText::new(format!("{IC_PHOTO}  Try it with sample photos")).size(BIG_FONT)).min_size(Vec2::new(230.0, BIG_H))).clicked() {
                         self.load_sample();
                     }
-                    if ui.add_enabled(!self.busy(), egui::Button::new(RichText::new("📂  Open a saved project").size(BIG_FONT)).min_size(Vec2::new(230.0, BIG_H))).clicked()
+                    if ui.add_enabled(!self.busy(), egui::Button::new(RichText::new(format!("{IC_OPEN}  Open a saved project")).size(BIG_FONT)).min_size(Vec2::new(230.0, BIG_H))).clicked()
                         && let Some(p) = rfd::FileDialog::new().add_filter("PanoWeave project", &["pwproj"]).pick_file() {
                             self.open_project(&p);
                         }
@@ -502,7 +503,7 @@ impl PanoApp {
                         ("2 · Create panorama", "One click finds points, aligns and frames."),
                         ("3 · Fine-tune & export", "Adjust the frame, fix points if needed."),
                     ] {
-                        egui::Frame::new().fill(CARD).corner_radius(CornerRadius::same(RADIUS_CARD)).inner_margin(egui::Margin::same(CARD_MARGIN)).show(ui, |ui| {
+                        egui::Frame::new().fill(CARD).corner_radius(CornerRadius::same(RADIUS)).inner_margin(egui::Margin::same(CARD_MARGIN)).show(ui, |ui| {
                             ui.set_width(230.0 - 2.0 * CARD_MARGIN as f32);
                             ui.vertical(|ui| {
                                 ui.label(RichText::new(t).strong().color(Color32::WHITE));
@@ -517,14 +518,14 @@ impl PanoApp {
         ui.horizontal_wrapped(|ui| {
             ui.heading(format!("{} photos", self.photos.len()));
             ui.add_space(10.0);
-            if ui.add_enabled(!self.busy(), egui::Button::new("➕ Add more")).clicked() {
+            if ui.add_enabled(!self.busy(), egui::Button::new(format!("{IC_ADD}  Add more"))).clicked() {
                 self.pick_photos();
             }
-            if ui.add_enabled(!self.busy() && self.photos.len() >= 2, egui::Button::new("🔍  Find points only")).clicked() {
+            if ui.add_enabled(!self.busy() && self.photos.len() >= 2, egui::Button::new(format!("{IC_FIND}  Find points only"))).clicked() {
                 self.run_match(false);
             }
         });
-        ui.label(RichText::new("Everything is ready. Press ✨ Create panorama (top right) for the automatic way, or go through the steps yourself.").color(MUTED));
+        ui.label(RichText::new(format!("Everything is ready. Press {IC_AUTO}  Create panorama (top right) for the automatic way, or go through the steps yourself.")).color(MUTED));
         ui.add_space(6.0);
         // lenses
         card(ui, |ui| {
@@ -567,14 +568,14 @@ impl PanoApp {
                 ui.horizontal(|ui| {
                 for &i in row {
                     let p = &self.photos[i];
-                    egui::Frame::new().fill(CARD).corner_radius(CornerRadius::same(RADIUS_CARD)).inner_margin(egui::Margin::same(TILE_MARGIN)).show(ui, |ui| {
+                    egui::Frame::new().fill(CARD).corner_radius(CornerRadius::same(RADIUS)).inner_margin(egui::Margin::same(TILE_MARGIN)).show(ui, |ui| {
                         ui.vertical(|ui| {
                             let s = p.thumb.resolution_vec2();
                             let w = PHOTO_TILE_W;
                             let tint = if p.enabled { Color32::WHITE } else { DIMMED_TINT };
                             let img = egui::Image::new(egui::load::SizedTexture::new(p.thumb.id(), Vec2::new(w, w * s.y / s.x))).corner_radius(CornerRadius::same(RADIUS)).tint(tint).sense(Sense::click());
                             menu_resp.push((i, ui.add(img)));
-                            let name = if p.mask.any() { format!("{}. {}  🖌", i + 1, p.name) } else { format!("{}. {}", i + 1, p.name) };
+                            let name = if p.mask.any() { format!("{}. {}  {IC_BRUSH}", i + 1, p.name) } else { format!("{}. {}", i + 1, p.name) };
                             ui.label(RichText::new(name).small());
                             let mut info = format!("{} × {}", p.w, p.h);
                             if let Some(f) = p.info.focal_mm {

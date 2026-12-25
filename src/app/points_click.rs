@@ -113,7 +113,7 @@ impl PanoApp {
         if r.a != a || r.b != b {
             return;
         }
-        egui::Frame::new().fill(CARD).corner_radius(CornerRadius::same(RADIUS_CARD)).inner_margin(egui::Margin::same(TILE_MARGIN)).show(ui, |ui| {
+        egui::Frame::new().fill(CARD).corner_radius(CornerRadius::same(RADIUS)).inner_margin(egui::Margin::same(TILE_MARGIN)).show(ui, |ui| {
             if let Some(e) = &r.error {
                 ui.label(RichText::new(e).color(BAD));
                 return;
@@ -126,13 +126,13 @@ impl PanoApp {
             });
             let n_on = r.main.iter().chain(r.more.iter()).filter(|s| s.accept).count();
             ui.horizontal(|ui| {
-                if ui.add(egui::Button::new(RichText::new(format!("✔ Accept {n_on} checked")).strong())).clicked() {
+                if ui.add(egui::Button::new(RichText::new(format!("{IC_ACCEPT}  Accept {n_on} checked")).strong())).clicked() {
                     self.accept_click(false);
                 }
                 if ui.button("Accept all").clicked() {
                     self.accept_click(true);
                 }
-                if ui.button("✖ Discard").clicked() {
+                if ui.button(format!("{IC_CLOSE}  Discard")).clicked() {
                     self.discard_click();
                 }
                 ui.label(RichText::new(format!("{} more pairs around the click (radius {:.0} px)", r.more.len(), self.click_cfg.more_radius)).small().color(MUTED));

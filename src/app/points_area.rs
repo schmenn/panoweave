@@ -75,7 +75,7 @@ impl PanoApp {
             return;
         }
         if ui
-            .add(egui::Button::selectable(self.pe.tool == PointTool::Area, "▭ Area"))
+            .add(egui::Button::selectable(self.pe.tool == PointTool::Area, format!("{IC_AREA}  Area")))
             .on_hover_text("Draw a rough rectangle round the same surface (a sign, a number plate, a wall) in the left and in the right photo, pull its corners onto the surface (slanted ones too), then the two areas are compared exactly and several points on corners with real structure are proposed.")
             .clicked()
         {
@@ -313,10 +313,10 @@ impl PanoApp {
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(state).small().color(ACCENT));
             let ready = has_a && has_b && self.area.drag.is_none() && !self.busy();
-            if ui.add_enabled(ready, egui::Button::new(RichText::new("▶ Match the areas").strong())).on_hover_text("Compares the two areas exactly (patch matching, sub-pixel) and proposes points where there is real structure.").clicked() {
+            if ui.add_enabled(ready, egui::Button::new(RichText::new(format!("{IC_RUN}  Match the areas")).strong())).on_hover_text("Compares the two areas exactly (patch matching, sub-pixel) and proposes points where there is real structure.").clicked() {
                 self.run_area();
             }
-            if ui.add_enabled(has_a || has_b || self.area.result.is_some(), egui::Button::new("✖ Clear")).on_hover_text("Remove the rectangles and the suggestions (Esc)").clicked() {
+            if ui.add_enabled(has_a || has_b || self.area.result.is_some(), egui::Button::new(format!("{IC_CLOSE}  Clear"))).on_hover_text("Remove the rectangles and the suggestions (Esc)").clicked() {
                 self.area.quad = [None, None];
                 self.area.result = None;
             }
@@ -326,7 +326,7 @@ impl PanoApp {
         if (r.a, r.b) != (self.pe.a, self.pe.b) {
             return;
         }
-        egui::Frame::new().fill(CARD).corner_radius(CornerRadius::same(RADIUS_CARD)).inner_margin(egui::Margin::same(TILE_MARGIN)).show(ui, |ui| {
+        egui::Frame::new().fill(CARD).corner_radius(CornerRadius::same(RADIUS)).inner_margin(egui::Margin::same(TILE_MARGIN)).show(ui, |ui| {
             if let Some(e) = &r.error {
                 ui.label(RichText::new(e).color(BAD));
                 return;
@@ -340,13 +340,13 @@ impl PanoApp {
             }
             let n_on = r.points.iter().filter(|s| s.accept).count();
             ui.horizontal(|ui| {
-                if ui.add(egui::Button::new(RichText::new(format!("✔ Accept {n_on} checked")).strong())).clicked() {
+                if ui.add(egui::Button::new(RichText::new(format!("{IC_ACCEPT}  Accept {n_on} checked")).strong())).clicked() {
                     self.accept_area(false);
                 }
                 if ui.button("Accept all").clicked() {
                     self.accept_area(true);
                 }
-                if ui.button("✖ Discard").clicked() {
+                if ui.button(format!("{IC_CLOSE}  Discard")).clicked() {
                     self.discard_area();
                 }
             });

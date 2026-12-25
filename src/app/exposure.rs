@@ -112,12 +112,13 @@ impl PanoApp {
         egui::Panel::left("brackets")
             .resizable(true)
             .default_size(250.0)
-            .frame(egui::Frame::new().fill(PANEL).inner_margin(egui::Margin::same(10)))
+            .show_separator_line(false)
+            .frame(island(0))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("Exposures").strong().size(16.0));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.add_enabled(!self.busy(), egui::Button::new("➕ Add")).clicked() {
+                        if ui.add_enabled(!self.busy(), egui::Button::new(format!("{IC_ADD}  Add"))).clicked() {
                             self.pick_photos();
                         }
                     });
@@ -125,7 +126,7 @@ impl PanoApp {
                 let mut remove = None;
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     for (i, b) in self.brackets.iter().enumerate() {
-                        egui::Frame::new().fill(CARD).corner_radius(CornerRadius::same(RADIUS_CARD)).inner_margin(egui::Margin::same(TILE_MARGIN)).show(ui, |ui| {
+                        egui::Frame::new().fill(CARD).corner_radius(CornerRadius::same(RADIUS)).inner_margin(egui::Margin::same(TILE_MARGIN)).show(ui, |ui| {
                             ui.set_width(ui.available_width());
                             ui.horizontal(|ui| {
                                 let s = b.thumb.resolution_vec2();
@@ -135,7 +136,7 @@ impl PanoApp {
                                     if let Some(t) = b.info.exposure_time {
                                         ui.label(RichText::new(if t < 1.0 { format!("1/{:.0} s", 1.0 / t) } else { format!("{t:.1} s") }).small().color(MUTED));
                                     }
-                                    if ui.small_button("🗑").clicked() {
+                                    if ui.small_button(IC_DELETE).clicked() {
                                         remove = Some(i);
                                     }
                                 });
@@ -148,7 +149,7 @@ impl PanoApp {
                     self.fusion_dirty = true;
                 }
             });
-        egui::CentralPanel::default().frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin::same(14))).show(ui, |ui| {
+        egui::CentralPanel::default().frame(island(ISLAND_GAP)).show(ui, |ui| {
             if self.brackets.is_empty() {
                 ui.add_space(60.0);
                 ui.vertical_centered(|ui| {
@@ -157,10 +158,10 @@ impl PanoApp {
                     ui.add_space(14.0);
                     ui.horizontal_wrapped(|ui| {
                         ui.add_space((ui.available_width() - 470.0).max(0.0) / 2.0);
-                        if primary_button(ui, "➕  Add exposures…", !self.busy()).clicked() {
+                        if primary_button(ui, format!("{IC_ADD}  Add exposures…"), !self.busy()).clicked() {
                             self.pick_photos();
                         }
-                        if ui.add_enabled(!self.busy(), egui::Button::new("🖼  Try with sample exposures").min_size(Vec2::new(0.0, BIG_H))).clicked() {
+                        if ui.add_enabled(!self.busy(), egui::Button::new(format!("{IC_PHOTO}  Try with sample exposures")).min_size(Vec2::new(0.0, BIG_H))).clicked() {
                             self.load_bracket_sample();
                         }
                     });

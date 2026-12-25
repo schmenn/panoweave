@@ -47,7 +47,7 @@ impl PanoApp {
             ui.vertical_centered(|ui| {
                 ui.label(RichText::new("The preview appears once the photos are aligned.").size(16.0).color(MUTED));
                 ui.add_space(8.0);
-                if primary_button(ui, "✨  Create panorama", self.photos.len() >= 2 && !self.busy()).clicked() {
+                if primary_button(ui, format!("{IC_AUTO}  Create panorama"), self.photos.len() >= 2 && !self.busy()).clicked() {
                     self.create_auto();
                 }
             });
@@ -65,17 +65,17 @@ impl PanoApp {
                 self.fit_view();
                 self.auto_crop();
             }
-            if ui.button("⤢ Fit to photos").on_hover_text("Show all photos, remove the crop").clicked() {
+            if ui.button(format!("{IC_FIT}  Fit to photos")).on_hover_text("Show all photos, remove the crop").clicked() {
                 self.fit_view();
             }
-            if ui.button("✂ Auto crop").on_hover_text("Largest rectangle without empty edges").clicked() {
+            if ui.button(format!("{IC_CROP}  Auto crop")).on_hover_text("Largest rectangle without empty edges").clicked() {
                 self.auto_crop();
             }
             if ui.button("No crop").clicked() {
                 self.view.crop = [0.0, 1.0, 0.0, 1.0];
                 self.preview_dirty = true;
             }
-            if ui.button("⟲ Reset view").clicked() {
+            if ui.button(format!("{IC_LEVEL}  Reset view")).clicked() {
                 self.view.yaw = 0.0;
                 self.view.pitch = 0.0;
                 self.view.roll = 0.0;
@@ -87,7 +87,7 @@ impl PanoApp {
             ui.checkbox(&mut self.show_outlines, "Show photo borders");
         });
         if let Some(n) = self.mask_hole_note() {
-            ui.label(RichText::new(format!("⚠ {n}")).color(WARN));
+            ui.label(RichText::new(format!("{IC_WARN}  {n}")).color(WARN));
         }
         let (hf, vf) = self.view.fov_deg();
         let nw = self.natural_width();

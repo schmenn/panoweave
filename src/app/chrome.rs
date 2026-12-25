@@ -1,51 +1,106 @@
 use super::*;
 
+/// Space left and right inside a step of the step bar.
+const STEP_PAD: f32 = 12.0;
+
+/// How much text the top row has room for.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum TopFit {
+    /// everything with its text
+    Full,
+    /// project buttons as icons, no program name
+    Icons,
+    /// also the steps as numbers (the current one keeps its name)
+    Tight,
+}
+
+impl TopFit {
+    fn for_width(w: f32) -> Self {
+        if w >= 1370.0 {
+            Self::Full
+        } else if w >= 1080.0 {
+            Self::Icons
+        } else {
+            Self::Tight
+        }
+    }
+}
+
+/// Flat button of the top row: icon and text, or only the icon with the text as tooltip.
+fn top_button(ui: &mut egui::Ui, enabled: bool, icon: &str, text: &str, with_text: bool) -> egui::Response {
+    let label = if with_text { format!("{icon}  {text}") } else { icon.to_string() };
+    ui.add_enabled(enabled, egui::Button::new(RichText::new(label).size(if with_text { 14.5 } else { 17.0 })).fill(Color32::TRANSPARENT).min_size(Vec2::new(BIG_H, BIG_H))).on_hover_text(text)
+}
+
 impl PanoApp {
+    /// The one row at the top: logo, steps, modes, project buttons and the main action. On a narrow window texts give
+    /// way to icons with a tooltip (see `TopFit`), so nothing ever lies on top of something else.
     pub(super) fn top_bar(&mut self, ui: &mut egui::Ui) {
         egui::Panel::top("top")
-            .frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin::symmetric(14, 8)))
+            .show_separator_line(false)
+            .frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin::symmetric(ISLAND_GAP, ISLAND_GAP)))
             .show(ui, |ui| {
+                let fit = TopFit::for_width(ui.available_width());
                 ui.horizontal(|ui| {
+                    // the full height from the start, so the small logo is centred like the rest
+                    ui.set_min_height(BIG_H);
+                    ui.add_space(4.0);
                     let logo = self.logo_tex.get_or_insert_with(|| ui.ctx().load_texture("logo", logo_image(), egui::TextureOptions::LINEAR)).id();
-                    ui.add(egui::Image::new((logo, Vec2::splat(30.0))));
-                    ui.label(RichText::new("PanoWeave").size(19.0).strong().color(Color32::WHITE));
-                    ui.add_space(18.0);
-                    for (m, label) in [(Mode::Panorama, "🌄  Panorama"), (Mode::Exposure, "◑  Exposure blend")] {
-                        let sel = self.mode == m;
-                        let b = egui::Button::new(RichText::new(label).size(BIG_FONT).color(if sel { Color32::WHITE } else { MUTED }))
-                            .fill(if sel { ACCENT_DARK } else { Color32::TRANSPARENT })
-                            .min_size(Vec2::new(0.0, BIG_H));
-                        if ui.add(b).clicked() {
-                            self.mode = m;
+                    ui.add(egui::Image::new((logo, Vec2::splat(26.0))));
+                    if fit == TopFit::Full {
+                        ui.label(RichText::new("PanoWeave").size(17.0).strong().color(Color32::WHITE));
+                        ui.add_space(6.0);
+                    }
+                    match self.mode {
+                        Mode::Panorama => self.step_bar(ui, fit),
+                        Mode::Exposure => {
+                            if ui.add(egui::Button::new(format!("{IC_PREVIOUS}  Back to the panorama")).min_size(Vec2::new(0.0, BIG_H))).clicked() {
+                                self.mode = Mode::Panorama;
+                            }
                         }
                     }
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.button("?  Help").clicked() {
-                            self.show_help = !self.show_help;
-                        }
-                        if self.mode == Mode::Panorama {
-                            if ui.add_enabled(!self.photos.is_empty() && !self.busy(), egui::Button::new("💾  Save project")).clicked() {
-                                let start = self.project_path.clone();
-                                let mut d = rfd::FileDialog::new().add_filter("PanoWeave project", &["pwproj"]).set_file_name("panorama.pwproj");
-                                if let Some(s) = start.as_ref().and_then(|p| p.parent()) {
-                                    d = d.set_directory(s);
-                                }
-                                if let Some(p) = d.save_file() {
-                                    self.save_project(p);
-                                }
-                            }
-                            if ui.add_enabled(!self.busy(), egui::Button::new("📂  Open project")).clicked()
-                                && let Some(p) = rfd::FileDialog::new().add_filter("PanoWeave project", &["pwproj"]).pick_file() {
-                                    self.open_project(&p);
-                                }
-                            if ui.add_enabled(!self.photos.is_empty() && !self.busy(), egui::Button::new("➕  New")).clicked() {
-                                self.clear_all();
-                                self.set_status("Started a new panorama.", MUTED);
-                            }
-                        }
-                    });
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| self.top_actions(ui, fit));
                 });
             });
+    }
+
+    /// Right end of the top row, from right to left.
+    fn top_actions(&mut self, ui: &mut egui::Ui, fit: TopFit) {
+        let texts = fit == TopFit::Full;
+        if self.mode == Mode::Panorama {
+            let can = self.photos.len() >= 2 && !self.busy();
+            let text = if fit == TopFit::Tight { format!("{IC_AUTO}  Create") } else { format!("{IC_AUTO}  Create panorama") };
+            if primary_button(ui, text, can).on_hover_text("Create panorama: find points, align, choose projection and crop – all in one go.").clicked() {
+                self.create_auto();
+            }
+        }
+        if top_button(ui, true, IC_HELP, "Help", false).clicked() {
+            self.show_help = !self.show_help;
+        }
+        if self.mode == Mode::Panorama {
+            let (has, free) = (!self.photos.is_empty(), !self.busy());
+            if top_button(ui, has && free, IC_SAVE, "Save project", texts).clicked() {
+                let start = self.project_path.clone();
+                let mut d = rfd::FileDialog::new().add_filter("PanoWeave project", &["pwproj"]).set_file_name("panorama.pwproj");
+                if let Some(s) = start.as_ref().and_then(|p| p.parent()) {
+                    d = d.set_directory(s);
+                }
+                if let Some(p) = d.save_file() {
+                    self.save_project(p);
+                }
+            }
+            if top_button(ui, free, IC_OPEN, "Open project", texts).clicked()
+                && let Some(p) = rfd::FileDialog::new().add_filter("PanoWeave project", &["pwproj"]).pick_file() {
+                    self.open_project(&p);
+                }
+            if top_button(ui, has && free, IC_NEW, "New", texts).clicked() {
+                self.clear_all();
+                self.set_status("Started a new panorama.", MUTED);
+            }
+            if top_button(ui, true, IC_EXPOSURE, "Exposure blend", fit != TopFit::Tight).clicked() {
+                self.mode = Mode::Exposure;
+            }
+        }
     }
 
     pub(super) fn step_done(&self, s: Step) -> bool {
@@ -58,56 +113,40 @@ impl PanoApp {
         }
     }
 
-    pub(super) fn step_bar(&mut self, ui: &mut egui::Ui) {
-        egui::Panel::top("steps")
-            .frame(egui::Frame::new().fill(PANEL).inner_margin(egui::Margin::symmetric(14, 8)))
-            .show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    for (k, s) in Step::ALL.iter().enumerate() {
-                        let sel = self.step == *s;
-                        let done = self.step_done(*s);
-                        let (rect, resp) = ui.allocate_exact_size(Vec2::new(178.0, 38.0), Sense::click());
-                        let p = ui.painter();
-                        let fill = if sel {
-                            ACCENT_DARK
-                        } else if resp.hovered() {
-                            WIDGET
-                        } else {
-                            CARD
-                        };
-                        p.rect_filled(rect, f32::from(RADIUS_CARD), fill);
-                        let cc = rect.left_center() + Vec2::new(20.0, 0.0);
-                        p.circle_filled(cc, 11.0, if done { GOOD } else if sel { ACCENT } else { BORDER_STRONG });
-                        p.text(cc, Align2::CENTER_CENTER, if done { "✔".to_string() } else { format!("{}", k + 1) }, FontId::proportional(13.0), Color32::WHITE);
-                        p.text(
-                            rect.left_center() + Vec2::new(38.0, 0.0),
-                            Align2::LEFT_CENTER,
-                            s.title(),
-                            FontId::proportional(14.5),
-                            if sel { Color32::WHITE } else { TEXT },
-                        );
-                        if resp.clicked() {
-                            self.step = *s;
-                        }
-                        if k < 4 {
-                            ui.label(RichText::new("›").size(18.0).color(MUTED));
-                        }
+    /// The five steps as one strip; on a tight window only the current step shows its name.
+    fn step_bar(&mut self, ui: &mut egui::Ui, fit: TopFit) {
+        egui::Frame::new().fill(PANEL).corner_radius(CornerRadius::same(RADIUS_STRIP)).inner_margin(egui::Margin::same(STRIP_PAD)).show(ui, |ui| {
+            ui.spacing_mut().item_spacing.x = 2.0;
+            ui.horizontal(|ui| {
+                for (k, s) in Step::ALL.iter().enumerate() {
+                    let sel = self.step == *s;
+                    let done = self.step_done(*s);
+                    let mark = if done { IC_ACCEPT.to_string() } else { (k + 1).to_string() };
+                    let mark = ui.painter().layout_no_wrap(mark, FontId::proportional(13.0), if done { GOOD } else if sel { ACCENT } else { MUTED });
+                    let name = (sel || fit != TopFit::Tight).then(|| ui.painter().layout_no_wrap(s.title().to_string(), FontId::proportional(14.5), if sel { Color32::WHITE } else { TEXT }));
+                    let w = 2.0 * STEP_PAD + mark.size().x + name.as_ref().map_or(0.0, |n| GAP + n.size().x);
+                    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, BIG_H - 4.0), Sense::click());
+                    let p = ui.painter();
+                    if sel || resp.hovered() {
+                        p.rect_filled(rect, f32::from(RADIUS), if sel { ACCENT_DARK } else { WIDGET });
                     }
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let can = self.photos.len() >= 2 && !self.busy();
-                        if primary_button(ui, "✨  Create panorama", can)
-                            .on_hover_text("Find points, align, choose projection and crop – all in one go.")
-                            .clicked()
-                        {
-                            self.create_auto();
-                        }
-                    });
-                });
+                    let x = rect.left() + STEP_PAD;
+                    let name_x = x + mark.size().x + GAP;
+                    p.galley(Pos2::new(x, rect.center().y - 0.5 * mark.size().y), mark, TEXT);
+                    if let Some(n) = name {
+                        p.galley(Pos2::new(name_x, rect.center().y - 0.5 * n.size().y), n, TEXT);
+                    }
+                    if resp.on_hover_text(s.title()).clicked() {
+                        self.step = *s;
+                    }
+                }
             });
+        });
     }
 
     pub(super) fn status_bar(&mut self, ui: &mut egui::Ui) {
         egui::Panel::bottom("status")
+            .show_separator_line(false)
             .frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin::symmetric(14, 6)))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
