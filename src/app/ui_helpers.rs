@@ -63,6 +63,13 @@ impl PanoApp {
     }
 }
 
+/// Part of a picture of size `img` that fills `area` completely without distortion (the middle; the rest is cut off).
+pub(super) fn cover_uv(img: Vec2, area: Vec2) -> Rect {
+    let (ri, ra) = (img.x / img.y.max(1.0), area.x / area.y.max(1.0));
+    let part = if ri > ra { Vec2::new(ra / ri, 1.0) } else { Vec2::new(1.0, ri / ra) };
+    Rect::from_center_size(Pos2::new(0.5, 0.5), part)
+}
+
 /// How many tiles of width `tile` fit next to each other into `avail` with `gap` between them (at least one).
 pub(super) fn tiles_per_row(avail: f32, tile: f32, gap: f32) -> usize {
     (((avail + gap) / (tile + gap)).floor() as usize).max(1)
@@ -241,6 +248,15 @@ pub(super) fn dashed_rect(p: &egui::Painter, r: Rect, col: Color32) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn cover_uv_cuts_the_longer_side_only() {
+        use super::Vec2;
+        let r = super::cover_uv(Vec2::new(200.0, 100.0), Vec2::new(50.0, 50.0));
+        assert!((r.width() - 0.5).abs() < 1e-6 && (r.height() - 1.0).abs() < 1e-6 && (r.left() - 0.25).abs() < 1e-6);
+        let r = super::cover_uv(Vec2::new(100.0, 200.0), Vec2::new(50.0, 50.0));
+        assert!((r.width() - 1.0).abs() < 1e-6 && (r.height() - 0.5).abs() < 1e-6);
+    }
+
     /// Icons come from `icons.rs` (one colour); a coloured emoji written into a text fails here.
     #[test]
     fn no_emoji_in_the_ui() {

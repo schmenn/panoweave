@@ -357,9 +357,7 @@ impl PanoApp {
                         per_photo[c.b] += 1;
                     }
                 }
-                let mut remove = None;
-                let mut toggled = false;
-                let mut menu_resp: Vec<(usize, egui::Response)> = Vec::new();
+                let mut chosen = None;
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     if self.photos.is_empty() {
                         ui.add_space(30.0);
@@ -368,72 +366,72 @@ impl PanoApp {
                             ui.label(RichText::new(format!("Drop photos onto the window\nor press {IC_ADD}  Add")).color(MUTED).small());
                         });
                     }
-                    let busy = self.busy();
-                    for i in 0..self.photos.len() {
-                        let menu_state = self.menu_state(i);
-                        let p = &mut self.photos[i];
-                        let in_main = comps.get(i) == Some(&main_group);
-                        let pts = per_photo[i];
-                        let highlight = self.step == Step::Points && (self.pe.a == i || self.pe.b == i);
-                        egui::Frame::new()
-                            .fill(if highlight { ACCENT_SOFT } else { CARD })
-                            .corner_radius(CornerRadius::same(RADIUS))
-                            .inner_margin(egui::Margin::same(TILE_MARGIN))
-                            .show(ui, |ui| {
-                                ui.set_width(ui.available_width());
-                                ui.horizontal(|ui| {
-                                    let tw = 72.0;
-                                    let ts = p.thumb.resolution_vec2();
-                                    let th = tw * ts.y / ts.x;
-                                    let img = egui::Image::new(egui::load::SizedTexture::new(p.thumb.id(), Vec2::new(tw, th.min(72.0))))
-                                        .corner_radius(CornerRadius::same(RADIUS))
-                                        .tint(if p.enabled { Color32::WHITE } else { DIMMED_TINT })
-                                        .sense(Sense::click());
-                                    menu_resp.push((i, ui.add(img)));
-                                    ui.vertical(|ui| {
-                                        menu_resp.push((i, ui.add(egui::Label::new(RichText::new(format!("{}. {}", i + 1, p.name)).strong().color(Color32::WHITE)).sense(Sense::click()))));
-                                        ui.label(RichText::new(format!("{} × {}", p.w, p.h)).small().color(MUTED));
-                                        if menu_state.has_mask {
-                                            ui.label(RichText::new(format!("{IC_BRUSH}  has masks")).small().color(MASK_GREEN));
-                                        }
-                                        if self.matched {
-                                            let (t, c) = photo_status(p.enabled, in_main, pts);
-                                            ui.label(RichText::new(t).small().color(c));
-                                        }
-                                        ui.horizontal(|ui| {
-                                            // a running job (alignment, point search) works with the photos in use at its start
-                                            if ui
-                                                .add_enabled(!busy, egui::Checkbox::new(&mut p.enabled, RichText::new("use").small()))
-                                                .on_disabled_hover_text("Wait until the running job is finished (or cancel it).")
-                                                .changed()
-                                            {
-                                                toggled = true;
-                                            }
-                                            if ui.small_button(IC_DELETE).on_hover_text("Remove this photo").clicked() {
-                                                remove = Some(i);
-                                            }
-                                        });
-                                    });
-                                });
-                            });
-                        ui.add_space(2.0);
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    for (i, &pts) in per_photo.iter().enumerate() {
+                        let status = self.matched.then(|| photo_status(self.photos[i].enabled, comps.get(i) == Some(&main_group), pts));
+                        chosen = self.photo_row(ui, i, status).or(chosen);
                     }
                 });
-                let chosen: Vec<(usize, super::photo_menu::PhotoAction)> = menu_resp.iter().filter_map(|(i, r)| self.photo_menu(r, *i)).collect();
-                if toggled {
-                    self.needs_align = true;
-                    self.preview_dirty = true;
+                if let Some((i, a)) = chosen {
+                    self.apply_photo_action(i, a);
                 }
-                if remove.is_none() {
-                    for (i, a) in chosen {
-                        self.apply_photo_action(i, a);
-                    }
-                }
-                if let Some(i) = remove
-                    && !self.busy() {
-                        self.remove_photo(i);
-                    }
             });
+    }
+
+    /// One photo of the list: picture, name, status and the button for its menu. The menu also opens with a right
+    /// click anywhere on the row. `status` = text and colour once points were searched. Returns the chosen entry.
+    fn photo_row(&self, ui: &mut egui::Ui, i: usize, status: Option<(String, Color32)>) -> Option<(usize, super::photo_menu::PhotoAction)> {
+        let p = &self.photos[i];
+        let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), PHOTO_ROW_THUMB.y + 2.0 * PHOTO_ROW_PAD), Sense::click());
+        if !ui.is_rect_visible(rect) {
+            return None;
+        }
+        let shown = self.step == Step::Points && (self.pe.a == i || self.pe.b == i);
+        if shown || resp.contains_pointer() {
+            ui.painter().rect_filled(rect, f32::from(RADIUS), if shown { ACCENT_SOFT } else { CARD });
+        }
+        // the middle of the photo, so all pictures of the list have the same size
+        let thumb = Rect::from_min_size(rect.min + Vec2::splat(PHOTO_ROW_PAD), PHOTO_ROW_THUMB);
+        egui::Image::new(egui::load::SizedTexture::new(p.thumb.id(), PHOTO_ROW_THUMB))
+            .uv(cover_uv(p.thumb.resolution_vec2(), PHOTO_ROW_THUMB))
+            .corner_radius(CornerRadius::same(RADIUS))
+            .tint(if p.enabled { Color32::WHITE } else { DIMMED_TINT })
+            .paint_at(ui, thumb);
+        let more = Rect::from_center_size(Pos2::new(rect.right() - PHOTO_ROW_PAD - 0.5 * ROW_H, rect.center().y), Vec2::splat(ROW_H));
+        let left = thumb.right() + GAP;
+        let line = |text: String, size: f32, col: Color32, x: f32, y: f32| {
+            let mut job = egui::text::LayoutJob::simple_singleline(text, FontId::proportional(size), col);
+            job.wrap = egui::text::TextWrapping::truncate_at_width((more.left() - 4.0 - x).max(10.0));
+            let g = ui.painter().layout_job(job);
+            let end = x + g.size().x;
+            ui.painter().galley(Pos2::new(x, y - 0.5 * g.size().y), g, col);
+            end
+        };
+        // without the file ending, which says little here (the tooltip has the whole name)
+        let name = Path::new(&p.name).file_stem().map_or(p.name.clone(), |n| n.to_string_lossy().into_owned());
+        line(format!("{}. {name}", i + 1), 14.5, if p.enabled { Color32::WHITE } else { MUTED }, left, thumb.center().y - 9.0);
+        let y = thumb.center().y + 11.0;
+        let mut x = left;
+        let text = match status {
+            Some((t, c)) => {
+                // points are the normal case: quiet text, the colour only in the dot
+                ui.painter().circle_filled(Pos2::new(x + 3.0, y), 3.0, c);
+                x += 11.0;
+                (t, if c == BAD { BAD } else { MUTED })
+            }
+            None if !p.enabled => ("left out".to_string(), MUTED),
+            None => (format!("{} × {}", p.w, p.h), MUTED),
+        };
+        let end = line(text.0, 12.0, text.1, x, y);
+        if p.mask.any() {
+            line(IC_BRUSH.to_string(), 13.0, MASK_GREEN, end + GAP, y);
+        }
+        let picked = self.photo_menu(&resp, i);
+        // a child of its own: `ui.put` would move the place of the next row up to the button
+        let more = ui.new_child(egui::UiBuilder::new().id_salt(("more", i)).max_rect(more)).put(more, egui::Button::new(RichText::new(IC_MORE).size(17.0)).fill(Color32::TRANSPARENT));
+        let picked = self.photo_menu_button(&more, i).or(picked);
+        resp.on_hover_text(super::photo_menu::info_line(p));
+        picked
     }
 
     pub(super) fn pick_photos(&mut self) {
@@ -559,6 +557,7 @@ impl PanoApp {
         });
         ui.add_space(8.0);
         let mut menu_resp: Vec<(usize, egui::Response)> = Vec::new();
+        let mut from_button = None;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             // a grid: `horizontal_wrapped` does not wrap frames (their size is only known after drawing),
             // so the tiles are put into rows of as many as fit the width
@@ -576,7 +575,14 @@ impl PanoApp {
                             let img = egui::Image::new(egui::load::SizedTexture::new(p.thumb.id(), Vec2::new(w, w * s.y / s.x))).corner_radius(CornerRadius::same(RADIUS)).tint(tint).sense(Sense::click());
                             menu_resp.push((i, ui.add(img)));
                             let name = if p.mask.any() { format!("{}. {}  {IC_BRUSH}", i + 1, p.name) } else { format!("{}. {}", i + 1, p.name) };
-                            ui.label(RichText::new(name).small());
+                            ui.horizontal(|ui| {
+                                ui.set_width(w);
+                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                    let more = ui.add(egui::Button::new(RichText::new(IC_MORE).size(17.0)).fill(Color32::TRANSPARENT));
+                                    from_button = self.photo_menu_button(&more, i).or(from_button);
+                                    ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| ui.add(egui::Label::new(RichText::new(name).small()).truncate()));
+                                });
+                            });
                             let mut info = format!("{} × {}", p.w, p.h);
                             if let Some(f) = p.info.focal_mm {
                                 info += &format!(" · {f:.0} mm");
@@ -591,7 +597,7 @@ impl PanoApp {
                 });
             }
         });
-        let chosen: Vec<_> = menu_resp.iter().filter_map(|(i, r)| self.photo_menu(r, *i)).collect();
+        let chosen: Vec<_> = menu_resp.iter().filter_map(|(i, r)| self.photo_menu(r, *i)).chain(from_button).collect();
         for (i, a) in chosen {
             self.apply_photo_action(i, a);
         }

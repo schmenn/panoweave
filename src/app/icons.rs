@@ -26,6 +26,7 @@ pub(crate) const IC_LASSO: &str = ph::LASSO;
 pub(crate) const IC_LEVEL: &str = ph::ARROW_COUNTER_CLOCKWISE;
 pub(crate) const IC_LIST: &str = ph::LIST_BULLETS;
 pub(crate) const IC_LOCKED: &str = ph::LOCK_SIMPLE;
+pub(crate) const IC_MORE: &str = ph::DOTS_THREE;
 pub(crate) const IC_NEAR: &str = ph::CAR;
 pub(crate) const IC_NEW: &str = ph::FILE_PLUS;
 pub(crate) const IC_NEXT: &str = ph::CARET_RIGHT;
