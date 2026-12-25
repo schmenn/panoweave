@@ -43,7 +43,7 @@ pub(super) fn overlay_image(m: &crate::masks::MaskBuf) -> egui::ColorImage {
             _ => Color32::TRANSPARENT,
         })
         .collect();
-    egui::ColorImage { size: [m.w, m.h], source_size: Vec2::new(m.w as f32, m.h as f32), pixels: px }
+    egui::ColorImage::new([m.w, m.h], px)
 }
 
 fn tool_color(t: Tool) -> Color32 {
@@ -141,7 +141,7 @@ impl PanoApp {
                 if sel {
                     ui.painter().rect_stroke(rect, f32::from(RADIUS_CARD), Stroke::new(1.5, ACCENT), StrokeKind::Inside);
                 }
-                let ts = p.thumb.size_vec2();
+                let ts = p.thumb.resolution_vec2();
                 let tw = 64.0f32.min(50.0 * ts.x / ts.y);
                 let tr = Rect::from_min_size(rect.min + Vec2::new(4.0, 3.0), Vec2::new(tw, tw * ts.y / ts.x));
                 egui::Image::new(egui::load::SizedTexture::new(p.thumb.id(), tr.size()))
@@ -221,10 +221,10 @@ mod tests {
     fn the_overlay_is_green_red_and_see_through() {
         let m = MaskBuf { w: 3, h: 1, data: vec![POSITIVE, NEGATIVE, NEUTRAL] };
         let img = overlay_image(&m);
-        assert_eq!(img.size, [3, 1]);
-        assert_eq!(img.pixels[0], Color32::from_rgba_unmultiplied(MASK_GREEN.r(), MASK_GREEN.g(), MASK_GREEN.b(), MASK_ALPHA));
-        assert_eq!(img.pixels[1], Color32::from_rgba_unmultiplied(MASK_RED.r(), MASK_RED.g(), MASK_RED.b(), MASK_ALPHA));
-        assert_eq!(img.pixels[2], Color32::TRANSPARENT);
+        assert_eq!(img.resolution(), [3, 1]);
+        assert_eq!(img.pixels()[0], Color32::from_rgba_unmultiplied(MASK_GREEN.r(), MASK_GREEN.g(), MASK_GREEN.b(), MASK_ALPHA));
+        assert_eq!(img.pixels()[1], Color32::from_rgba_unmultiplied(MASK_RED.r(), MASK_RED.g(), MASK_RED.b(), MASK_ALPHA));
+        assert_eq!(img.pixels()[2], Color32::TRANSPARENT);
         assert!((MASK_ALPHA as f32 / 255.0 - 0.4).abs() < 0.01);
     }
 }

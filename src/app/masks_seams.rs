@@ -29,7 +29,7 @@ impl PanoApp {
     /// Height of the seam panel under the photo: the seam map at full width, at most `SEAM_PANEL_MAX_H`
     /// and at most `SEAM_PANEL_SHARE` of the room, plus its title lines.
     pub(super) fn seam_panel_height(&self, width: f32, room: f32) -> f32 {
-        let aspect = self.mk.seam_tex.as_ref().map(|t| t.size_vec2()).map(|s| s.x / s.y.max(1.0)).unwrap_or(self.view.aspect() as f32).max(0.5);
+        let aspect = self.mk.seam_tex.as_ref().map(|t| t.resolution_vec2()).map(|s| s.x / s.y.max(1.0)).unwrap_or(self.view.aspect() as f32).max(0.5);
         (width / aspect).min(SEAM_PANEL_MAX_H).min(room * SEAM_PANEL_SHARE) + SEAM_PANEL_TITLE_H
     }
 
@@ -92,7 +92,7 @@ impl PanoApp {
             ui.label(RichText::new(format!("Could not find the seams: {e}")).color(BAD));
         }
         if let Some(t) = &self.mk.seam_tex {
-            let s = t.size_vec2();
+            let s = t.resolution_vec2();
             // as wide as there is room, but not taller than its share of the window
             let w = ui.available_width().min(SEAM_PANEL_MAX_H * s.x / s.y.max(1.0)).min(ui.available_height().max(80.0) * s.x / s.y.max(1.0));
             ui.add(egui::Image::new(egui::load::SizedTexture::new(t.id(), Vec2::new(w, w * s.y / s.x))).corner_radius(CornerRadius::same(RADIUS)));
