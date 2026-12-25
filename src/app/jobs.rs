@@ -109,7 +109,7 @@ impl PanoApp {
             Some(Ready::Value((generation, img, view, holes))) => {
                 self.preview_rx = None;
                 self.mask_hole_share = holes;
-                self.preview_size = img.size;
+                self.preview_size = img.resolution();
                 match &mut self.preview_tex {
                     Some(t) => t.set(img, egui::TextureOptions::LINEAR),
                     None => self.preview_tex = Some(ctx.load_texture("preview", img, egui::TextureOptions::LINEAR)),

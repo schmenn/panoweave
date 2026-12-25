@@ -128,7 +128,7 @@ impl PanoApp {
                         egui::Frame::new().fill(CARD).corner_radius(CornerRadius::same(RADIUS_CARD)).inner_margin(egui::Margin::same(TILE_MARGIN)).show(ui, |ui| {
                             ui.set_width(ui.available_width());
                             ui.horizontal(|ui| {
-                                let s = b.thumb.size_vec2();
+                                let s = b.thumb.resolution_vec2();
                                 ui.add(egui::Image::new(egui::load::SizedTexture::new(b.thumb.id(), Vec2::new(72.0, 72.0 * s.y / s.x))).corner_radius(CornerRadius::same(RADIUS)));
                                 ui.vertical(|ui| {
                                     ui.label(RichText::new(&b.name).strong());
@@ -198,7 +198,7 @@ impl PanoApp {
             ui.add_space(6.0);
             let avail = ui.available_size();
             if let Some(t) = &self.fusion_tex {
-                let s = t.size_vec2();
+                let s = t.resolution_vec2();
                 let sc = (avail.x / s.x).min((avail.y - 4.0) / s.y);
                 let (rect, _) = ui.allocate_exact_size(avail, Sense::hover());
                 let r = Rect::from_center_size(rect.center(), s * sc);

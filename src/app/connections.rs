@@ -755,7 +755,7 @@ impl PanoApp {
                 if let Some(i) = self.graph_photo {
                     ui.horizontal(|ui| {
                         let t = &self.photos[i].thumb;
-                        let s = t.size_vec2();
+                        let s = t.resolution_vec2();
                         let k = (120.0 / s.y.max(1.0)).min(220.0 / s.x.max(1.0));
                         let thumb = ui.add(egui::Image::new((t.id(), s * k)).corner_radius(CornerRadius::same(RADIUS)).sense(Sense::click()));
                         photo_choice = self.photo_menu(&thumb, i);

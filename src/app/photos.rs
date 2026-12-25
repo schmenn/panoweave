@@ -382,7 +382,7 @@ impl PanoApp {
                                 ui.set_width(ui.available_width());
                                 ui.horizontal(|ui| {
                                     let tw = 72.0;
-                                    let ts = p.thumb.size_vec2();
+                                    let ts = p.thumb.resolution_vec2();
                                     let th = tw * ts.y / ts.x;
                                     let img = egui::Image::new(egui::load::SizedTexture::new(p.thumb.id(), Vec2::new(tw, th.min(72.0))))
                                         .corner_radius(CornerRadius::same(RADIUS))
@@ -569,7 +569,7 @@ impl PanoApp {
                     let p = &self.photos[i];
                     egui::Frame::new().fill(CARD).corner_radius(CornerRadius::same(RADIUS_CARD)).inner_margin(egui::Margin::same(TILE_MARGIN)).show(ui, |ui| {
                         ui.vertical(|ui| {
-                            let s = p.thumb.size_vec2();
+                            let s = p.thumb.resolution_vec2();
                             let w = PHOTO_TILE_W;
                             let tint = if p.enabled { Color32::WHITE } else { DIMMED_TINT };
                             let img = egui::Image::new(egui::load::SizedTexture::new(p.thumb.id(), Vec2::new(w, w * s.y / s.x))).corner_radius(CornerRadius::same(RADIUS)).tint(tint).sense(Sense::click());
