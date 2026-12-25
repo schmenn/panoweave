@@ -82,48 +82,51 @@ impl PanoApp {
         self.pane_input(ui, &resp, pane, events);
     }
 
-    /// Photo choice, fit button and zoom label above a half.
+    /// Above a half: photo choice, points of the photo or the pair, zoom and fit button.
     fn pane_header(&mut self, ui: &mut egui::Ui, pane: Pane, lay: &PaneLayout, events: &mut Vec<PaneEvent>, new_a: &mut usize, new_b: &mut usize) {
         let (a, b, n, pane_w) = (lay.a, lay.b, lay.n, lay.pane_w);
+        let name = |i: usize| format!("{}. {}", i + 1, short_name(&self.photos[i].name));
+        let points = |c: usize| format!("{c} point{}", if c == 1 { "" } else { "s" });
+        let total = |i: usize| self.cps.iter().filter(|c| c.a == i || c.b == i).count();
+        let shared = |j: usize| -> (String, Color32) {
+            let (c, mean, mx) = self.pair_stats(a, j);
+            match c {
+                0 => ("no shared points".to_string(), MUTED),
+                _ if self.aligned => (format!("{c} shared · average {mean:.1} px · worst {mx:.1} px"), err_color(mx)),
+                _ => (format!("{c} shared"), MUTED),
+            }
+        };
         ui.horizontal(|ui| {
-            if pane == Pane::A {
-                let total = |i: usize| self.cps.iter().filter(|c| c.a == i || c.b == i).count();
-                egui::ComboBox::from_id_salt("left_photo")
-                    .width((pane_w - 190.0).max(120.0))
-                    .truncate()
-                    .selected_text(format!("{}. {}  —  {} points", a + 1, self.photos[a].name, total(a)))
-                    .show_ui(ui, |ui| {
+            ui.set_max_width(pane_w);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.add(egui::Button::new(IC_FIT).fill(Color32::TRANSPARENT)).on_hover_text("Fit the photo (double-click)").clicked() {
+                    events.push(PaneEvent::Fit(pane));
+                }
+                if pane_w > 260.0 {
+                    let v = self.pe.views[pane.i()];
+                    ui.label(RichText::new(format!("{:.0} %", v.zoom.max(0.01) * 100.0)).small().color(MUTED));
+                }
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    let shown = name(if pane == Pane::A { a } else { b });
+                    let want = ui.painter().layout_no_wrap(shown.clone(), FontId::proportional(14.5), TEXT).size().x + 44.0;
+                    let combo = egui::ComboBox::from_id_salt(("photo", pane.i())).width(want.min(ui.available_width() - GAP).max(40.0)).truncate().selected_text(shown);
+                    let (info, col) = if pane == Pane::A { (points(total(a)), MUTED) } else { shared(b) };
+                    combo.show_ui(ui, |ui| {
+                        ui.set_min_width(320.0);
                         for i in 0..n {
-                            ui.selectable_value(new_a, i, format!("{}. {}  —  {} points", i + 1, self.photos[i].name, total(i)));
+                            if pane == Pane::A {
+                                ui.selectable_value(new_a, i, format!("{}  —  {}", name(i), points(total(i))));
+                            } else if i != a {
+                                let (t, c) = shared(i);
+                                ui.selectable_value(new_b, i, RichText::new(format!("{}  —  {t}", name(i))).color(c));
+                            }
                         }
                     });
-            } else {
-                let label = |j: usize| -> RichText {
-                    let (c, mean, mx) = self.pair_stats(a, j);
-                    let t = if c == 0 {
-                        format!("{}. {}  —  no points", j + 1, self.photos[j].name)
-                    } else if self.aligned {
-                        format!("{}. {}  —  {} points · ⌀ {:.1} px · max {:.1} px", j + 1, self.photos[j].name, c, mean, mx)
-                    } else {
-                        format!("{}. {}  —  {} points", j + 1, self.photos[j].name, c)
-                    };
-                    let col = if c == 0 { MUTED } else if self.aligned { err_color(mx) } else { Color32::WHITE };
-                    RichText::new(t).color(col)
-                };
-                egui::ComboBox::from_id_salt("right_photo").width((pane_w - 190.0).max(120.0)).truncate().selected_text(label(b)).show_ui(ui, |ui| {
-                    ui.set_min_width(380.0);
-                    for j in 0..n {
-                        if j != a {
-                            ui.selectable_value(new_b, j, label(j));
-                        }
+                    if ui.available_width() > 40.0 {
+                        ui.add(egui::Label::new(RichText::new(&info).small().color(col)).truncate()).on_hover_text(info);
                     }
                 });
-            }
-            let v = self.pe.views[pane.i()];
-            if ui.small_button(format!("{IC_FIT}  Fit")).clicked() {
-                events.push(PaneEvent::Fit(pane));
-            }
-            ui.label(RichText::new(format!("{:.0} %", v.zoom.max(0.01) * 100.0)).small().color(MUTED));
+            });
         });
     }
 

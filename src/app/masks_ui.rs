@@ -85,7 +85,7 @@ impl PanoApp {
         let mut open = self.mk.open;
         let spec = WinSpec { key: "masks", title: "Masks".into(), size: [1000.0, 660.0], min_size: [640.0, 420.0], fill: None, undo_keys: false };
         let mut vp = std::mem::take(&mut self.vp);
-        vp.show(ctx, &spec, &mut open, self.demo.is_some(), |ui| self.mask_contents(ui));
+        vp.show(ctx, &spec, &mut open, self.screenshot.is_some(), |ui| self.mask_contents(ui));
         self.vp = vp;
         self.mk.open = open;
         if !open {

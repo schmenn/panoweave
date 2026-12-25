@@ -63,6 +63,36 @@ impl PanoApp {
     }
 }
 
+/// Name of a photo without the file ending.
+pub(super) fn short_name(name: &str) -> &str {
+    Path::new(name).file_stem().and_then(|s| s.to_str()).unwrap_or(name)
+}
+
+/// A setting on one line: title left, control right.
+pub(super) fn setting_row(ui: &mut egui::Ui, title: &str, tip: &str, control: impl FnOnce(&mut egui::Ui)) {
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(title).color(TEXT)).on_hover_text(tip);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), control);
+    });
+}
+
+/// On/off switch for a setting that works at once.
+pub(super) fn switch(ui: &mut egui::Ui, on: &mut bool) -> egui::Response {
+    let (rect, mut resp) = ui.allocate_exact_size(SWITCH, Sense::click());
+    if resp.clicked() {
+        *on = !*on;
+        resp.mark_changed();
+    }
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, ui.is_enabled(), *on, ""));
+    let t = ui.ctx().animate_bool(resp.id, *on);
+    let half = 0.5 * rect.height();
+    let fill = if *on { ACCENT_MID } else if resp.hovered() { BORDER_STRONG } else { WIDGET_HOVER };
+    ui.painter().rect_filled(rect, half, fill);
+    let x = egui::lerp(rect.left() + half..=rect.right() - half, t);
+    ui.painter().circle_filled(Pos2::new(x, rect.center().y), half - f32::from(STRIP_PAD), Color32::WHITE);
+    resp
+}
+
 /// Part of a picture of size `img` that fills `area` completely without distortion (the middle; the rest is cut off).
 pub(super) fn cover_uv(img: Vec2, area: Vec2) -> Rect {
     let (ri, ra) = (img.x / img.y.max(1.0), area.x / area.y.max(1.0));

@@ -112,10 +112,14 @@ impl PanoApp {
         if !self.fine_cfg.foliage.enabled {
             return;
         }
-        ui.label("Foliage").on_hover_text("Points and patches on trees and bushes count less when aligning (switch in step 3). Here you can also remove the points on foliage.");
         let (lo, hi) = foliage::THRESHOLD_RANGE;
-        ui.add(egui::DragValue::new(&mut self.fine_cfg.foliage.remove_threshold).range(lo..=hi).speed(0.01).fixed_decimals(2))
-            .on_hover_text("Foliage value from which a point counts as being on foliage (0..1; colour and fine structure count a little, restless errors after aligning decide). Lower = more points.");
+        setting_row(ui, "Foliage above", "Points and patches on trees and bushes count less when aligning (switch in step 3). Here you can also remove the points on foliage. The value (0..1) says from when a point counts as being on foliage: colour and fine structure count a little, restless errors after aligning decide. Lower = more points.", |ui| {
+            ui.add(egui::DragValue::new(&mut self.fine_cfg.foliage.remove_threshold).range(lo..=hi).speed(0.01).fixed_decimals(2));
+        });
+        ui.horizontal_wrapped(|ui| self.foliage_body(ui));
+    }
+
+    fn foliage_body(&mut self, ui: &mut egui::Ui) {
         let missing = self.fol_missing().len();
         if missing > 0 {
             if ui.add_enabled(!self.busy(), egui::Button::new(format!("Check {missing} photos"))).on_hover_text("Looks for foliage in the photos (runs in the background).").clicked() {

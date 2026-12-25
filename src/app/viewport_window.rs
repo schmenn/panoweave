@@ -21,6 +21,8 @@ const MAX_SAVED: f32 = 20000.0;
 const SAVE_EVERY: Duration = Duration::from_millis(1500);
 /// Name of the section in settings.json.
 const SECTION: &str = "windows";
+/// Section for parts of the main window that are open or folded away.
+const FLAGS: &str = "panels";
 
 /// What differs between the secondary windows.
 pub(super) struct WinSpec {
@@ -78,6 +80,9 @@ pub(super) fn write_geom(root: &mut serde_json::Value, key: &str, g: &Geom) {
 }
 
 fn default_settings_path() -> Option<PathBuf> {
+    if cfg!(test) {
+        return None; // tests neither read nor change the settings of the person at this computer
+    }
     let base = std::env::var_os("APPDATA").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
     Some(base.join("PanoWeave").join("settings.json"))
 }
@@ -92,6 +97,21 @@ fn store_geom(path: &Path, key: &str, g: &Geom) -> Result<(), String> {
     }
     let mut root = load_root(path);
     write_geom(&mut root, key, g);
+    std::fs::write(path, serde_json::to_string_pretty(&root).unwrap_or_default()).map_err(|e| e.to_string())
+}
+
+fn store_flag(path: &Path, key: &str, on: bool) -> Result<(), String> {
+    if let Some(d) = path.parent() {
+        std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
+    }
+    let mut root = load_root(path);
+    if !root.is_object() {
+        root = serde_json::json!({});
+    }
+    if !root.get(FLAGS).is_some_and(|w| w.is_object()) {
+        root[FLAGS] = serde_json::json!({});
+    }
+    root[FLAGS][key] = on.into();
     std::fs::write(path, serde_json::to_string_pretty(&root).unwrap_or_default()).map_err(|e| e.to_string())
 }
 
@@ -113,6 +133,8 @@ pub(super) struct ViewportWindows {
     pub no_save: bool,
     /// undo key seen in a window of its own since the app last looked (see `handle_undo_keys`)
     pub undo_request: Option<super::history::UndoKey>,
+    /// open / folded parts of the main window, as read or set in this run
+    flags: HashMap<&'static str, bool>,
     /// other settings file (tests)
     path: Option<PathBuf>,
 }
@@ -120,6 +142,26 @@ pub(super) struct ViewportWindows {
 impl ViewportWindows {
     fn path(&self) -> Option<PathBuf> {
         self.path.clone().or_else(default_settings_path)
+    }
+
+    /// Remembered yes/no of the main window (a side that is open); `default` until somebody changed it.
+    /// Automatic runs always get the default, so their pictures do not depend on the computer.
+    pub(super) fn flag(&mut self, key: &'static str, default: bool) -> bool {
+        if let Some(v) = self.flags.get(key) {
+            return *v;
+        }
+        let path = if self.no_save { None } else { self.path() };
+        let v = path.and_then(|p| load_root(&p).get(FLAGS)?.get(key)?.as_bool()).unwrap_or(default);
+        self.flags.insert(key, v);
+        v
+    }
+
+    pub(super) fn set_flag(&mut self, key: &'static str, on: bool) {
+        self.flags.insert(key, on);
+        let Some(path) = self.path().filter(|_| !self.no_save) else { return };
+        if let Err(e) = store_flag(&path, key, on) {
+            eprintln!("setting '{key}' not saved: {e}");
+        }
     }
 
     /// Shows window `spec` while `*open` is set. `force_embed`: always an embedded `egui::Window`
@@ -317,6 +359,24 @@ mod tests {
         v.wins.insert("ov", st(moved));
         v.persist("ov", true);
         assert_eq!(read_geom(&load_root(&path), "ov"), Geom::default());
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn a_folded_side_is_remembered() {
+        let path = tmp("flags");
+        let new = || ViewportWindows { path: Some(path.clone()), ..Default::default() };
+        assert!(new().flag("side", true) && !new().flag("side", false), "default until it was changed");
+        store_geom(&path, "masks", &Geom { pos: Some([5.0, 6.0]), size: None }).unwrap();
+        let mut v = new();
+        v.set_flag("side", false);
+        assert!(!v.flag("side", true) && !new().flag("side", true), "also after a restart");
+        assert_eq!(read_geom(&load_root(&path), "masks").pos, Some([5.0, 6.0]), "the rest of the file stays");
+        // automatic runs neither read nor write it
+        let mut auto = ViewportWindows { no_save: true, ..new() };
+        assert!(auto.flag("side", true));
+        auto.set_flag("side", true);
+        assert!(!new().flag("side", true));
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 

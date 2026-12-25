@@ -64,6 +64,10 @@ pub(super) const ISLAND_MARGIN: i8 = 12;
 pub(super) const CARD_MARGIN: i8 = 14;
 /// Inner margin of small tiles (photo thumbnails, hints inside panels).
 pub(super) const TILE_MARGIN: i8 = 8;
+/// Size of an on/off switch.
+pub(super) const SWITCH: Vec2 = Vec2::new(34.0, 20.0);
+/// Width of the right side of the point editor, with its gaps.
+pub(super) const SIDE_W: f32 = 284.0;
 /// Picture in a row of the photo list and the space around it.
 pub(super) const PHOTO_ROW_THUMB: Vec2 = Vec2::new(56.0, 42.0);
 pub(super) const PHOTO_ROW_PAD: f32 = 5.0;

@@ -36,7 +36,7 @@ impl PanoApp {
             (Some(e), _) => self.set_status(e.clone(), BAD),
             (None, Some(m)) => self.set_status(
                 format!(
-                    "Patch click: refined (score {:.3}, confidence {:.2}, zoom ×{:.2}, rotation {:.1}°) and {} more pairs found – accept or discard them below.",
+                    "Patch click: refined (score {:.3}, confidence {:.2}, zoom ×{:.2}, rotation {:.1}°) and {} more pairs found – accept or discard them above the photos.",
                     m.score,
                     m.conf,
                     r.zoom(),
@@ -97,23 +97,27 @@ impl PanoApp {
         self.click.b = None;
     }
 
-    /// Strip under the toolbar while the patch click mode is on.
-    pub(super) fn click_panel(&mut self, ui: &mut egui::Ui) {
-        let (a, b) = (self.pe.a, self.pe.b);
-        let state = match (self.click.a, self.click.b) {
-            (None, None) => "Patch click: click roughly the same spot in the LEFT and the RIGHT photo (a corner or a sharp detail).",
+    /// What to do next in the patch click mode (line under the photos).
+    pub(super) fn click_hint(&self) -> &'static str {
+        let done = self.click.result.as_ref().is_some_and(|r| (r.a, r.b) == (self.pe.a, self.pe.b) && r.error.is_none());
+        match (self.click.a, self.click.b) {
+            _ if done => "Check the suggestions above the photos, then accept or discard them.",
+            (None, None) => "Click roughly the same spot in the LEFT and the RIGHT photo (a corner or a sharp detail).",
             (Some(_), None) => "Now click roughly the same spot in the RIGHT photo.",
             (None, Some(_)) => "Now click roughly the same spot in the LEFT photo.",
-            _ => "",
-        };
-        if !state.is_empty() {
-            ui.label(RichText::new(state).small().color(ACCENT));
+            (Some(_), Some(_)) => "",
         }
+    }
+
+    /// Suggestions of the patch click mode under the tools.
+    pub(super) fn click_panel(&mut self, ui: &mut egui::Ui) {
+        let (a, b) = (self.pe.a, self.pe.b);
         let Some(r) = self.click.result.clone() else { return };
         if r.a != a || r.b != b {
             return;
         }
         egui::Frame::new().fill(CARD).corner_radius(CornerRadius::same(RADIUS)).inner_margin(egui::Margin::same(TILE_MARGIN)).show(ui, |ui| {
+            ui.set_width(ui.available_width());
             if let Some(e) = &r.error {
                 ui.label(RichText::new(e).color(BAD));
                 return;
