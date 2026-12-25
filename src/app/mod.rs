@@ -7,6 +7,7 @@ mod connections;
 pub(crate) mod consts;
 mod demo;
 mod export;
+mod export_ui;
 mod exposure;
 mod frame;
 pub(crate) mod icons;
@@ -92,11 +93,13 @@ impl eframe::App for PanoApp {
         self.status_bar(ui);
         match self.mode {
             Mode::Panorama => {
-                if self.photo_list_fits(&ctx) {
+                if self.photo_list_fits(&ctx) && self.export_list_fits(&ctx) {
                     self.photo_list(ui);
                 }
-                let side = self.points_side_open(&ctx);
-                if side {
+                let side = self.points_side_open(&ctx) || self.export_side_open();
+                if side && self.step == Step::Export {
+                    self.export_side(ui);
+                } else if side {
                     self.points_side(ui);
                 }
                 egui::CentralPanel::default().frame(island(if side { 0 } else { ISLAND_GAP })).show(ui, |ui| match self.step {

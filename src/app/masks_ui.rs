@@ -61,21 +61,17 @@ impl PanoApp {
         self.photos.iter().filter(|p| p.mask.any()).count()
     }
 
-    /// The "Edit masks..." button of the Blending card. Red masks work with both blendings (the masked
-    /// spots are left out); green ones only steer the seams of Smooth seams.
-    pub(super) fn mask_button(&mut self, ui: &mut egui::Ui) {
-        let smooth = self.blend == Blend::Smooth;
-        ui.horizontal_wrapped(|ui| {
-            let b = ui.button(format!("{IC_BRUSH}  Edit masks…")).on_hover_text("Paint where a photo must (green) or must not (red) be used, for example to keep a pole or a person whole or to take a passing boat out.");
-            if b.clicked() {
+    /// The masks in the settings of the export. Red masks work with both blendings (the masked spots are left out);
+    /// green ones only steer the seams of smooth seams.
+    pub(super) fn mask_row(&mut self, ui: &mut egui::Ui) {
+        let n = self.masked_photos();
+        let mut help = if n == 0 { "Paint what must or must not be used".to_string() } else { format!("{n} photo{} with masks", if n == 1 { "" } else { "s" }) };
+        if self.blend != Blend::Smooth {
+            help += ". With soft fade only red masks work";
+        }
+        option_row(ui, "Masks", &help, "Paint where a photo must (green) or must not (red) be used, for example to keep a pole or a person whole or to take a passing boat out.", 70.0, |ui| {
+            if ui.button("Edit…").clicked() {
                 self.mk.open = true;
-            }
-            if !smooth {
-                ui.label(RichText::new("With Soft fade only red masks work (green ones steer the seams of Smooth seams).").small().color(MUTED));
-            }
-            let n = self.masked_photos();
-            if n > 0 {
-                ui.label(RichText::new(format!("{n} photo{} with masks", if n == 1 { "" } else { "s" })).small().color(MASK_GREEN));
             }
         });
     }
