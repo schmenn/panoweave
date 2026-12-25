@@ -37,6 +37,8 @@ mod points_select;
 mod points_snap;
 mod select_shapes;
 mod state;
+#[cfg(test)]
+mod steady_ui_tests;
 mod types;
 mod ui_helpers;
 mod viewport_window;

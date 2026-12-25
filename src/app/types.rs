@@ -343,6 +343,8 @@ pub struct PanoApp {
     pub(super) gains_gen: u64,
     pub(super) preview_view: Option<PanoView>,
     pub(super) preview_dirty: bool,
+    /// free memory and disk space as the export step shows them (see `FreeShown`)
+    pub(super) free_shown: Option<super::export::FreeShown>,
     pub(super) show_outlines: bool,
     pub(super) frame_drag: FrameDrag,
     // export
